@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>英语学习</title>
+  <link rel="icon" href="data:,">
   <style>
     :root {
       color-scheme: light;
@@ -32,8 +33,31 @@
     }
 
     button,
-    input {
+    input,
+    select {
       font: inherit;
+    }
+
+    .icon {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .mobile-nav, .mobile-date, #mobileStats, .brand .icon, .reload .icon, .search-box .icon {
+      display: none;
+    }
+
+    button, select, summary { touch-action: manipulation; }
+    button:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid #60a5fa;
+      outline-offset: 2px;
     }
 
     .app {
@@ -178,6 +202,28 @@
       color: var(--muted);
     }
 
+    .speed, .speak-all {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .speed {
+      min-width: 58px;
+      color: var(--blue);
+      background: #edf3ff;
+      border: 0;
+    }
+
+    #speakAll[aria-pressed="true"] {
+      color: white;
+      background: var(--blue);
+    }
+
     .reload {
       height: 40px;
       border: 1px solid var(--line);
@@ -259,7 +305,7 @@
       border-bottom: 1px solid var(--line);
     }
 
-    .srs-prompt .word-title {
+    .srs-prompt > .word-title {
       font-size: 34px;
     }
 
@@ -304,10 +350,6 @@
     .srs-rating.hard { border-color: #d97706; color: #b45309; }
     .srs-rating.good { border-color: #2563eb; color: #1d4ed8; }
     .srs-rating.easy { border-color: #16a34a; color: #15803d; }
-
-    @media (max-width: 560px) {
-      .srs-ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
 
     .voice-button {
       width: 36px;
@@ -363,6 +405,7 @@
     }
 
     .word-card {
+      overflow-wrap: anywhere;
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -456,38 +499,265 @@
       border-radius: 3px;
     }
 
-    @media (max-width: 860px) {
-      .app {
-        grid-template-columns: 1fr;
-      }
+    .srs-answer { text-align: left; }
+    .srs-show[hidden] { display: none; }
+    .srs-rating { padding: 7px 2px; }
+    .srs-rating small { font-size: 12px; }
+    .more-results { display: block; margin: 16px auto; min-height: 44px; }
 
-      .sidebar {
-        position: static;
-        height: auto;
-        border-right: 0;
+    @media (max-width: 860px) {
+      :root {
+        --bg: #f3f6fb;
+        --text: #162743;
+        --muted: #546680;
+        --line: #e1e7f1;
+        --blue: #205ad7;
+        --gutter: clamp(12px, 4vw, 22px);
+      }
+      body { -webkit-text-size-adjust: 100%; }
+      .app { display: block; }
+      .sidebar { display: contents; }
+      .stats, .nav-title, .date-list, .reload span, .toolbar:has(.mobile-date:not([hidden])) .heading {
+        display: none;
+      }
+      .brand {
+        background: white;
+        padding: 12px calc(var(--gutter) + 90px) 10px var(--gutter);
+        margin: 0;
+        justify-content: flex-start;
+        gap: 10px;
+        min-height: 66px;
+      }
+      .brand > .icon {
+        display: block;
+        width: 38px;
+        height: 38px;
+        padding: 7px;
+        background: var(--blue);
+        color: white;
+        border-radius: 11px;
+      }
+      .brand h1 { font-size: 19px; }
+      #mobileStats { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+      .status {
+        position: fixed;
+        z-index: 4;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+        background: #172b49;
+        color: white;
+        border: none;
+      }
+      .status.ready { display: none; }
+      .reload:not(.more-results) {
+        position: absolute;
+        top: 11px;
+        right: var(--gutter);
+        border: 0;
+        padding: 0;
+        width: 44px;
+        height: 44px;
+        color: var(--muted);
+      }
+      #exportReview { right: calc(var(--gutter) + 44px); }
+      .reload .icon { display: inline-block; }
+      .search-box { position: relative; padding: 0 var(--gutter) 6px; background: white; }
+      .search-box .icon {
+        display: block;
+        position: absolute;
+        top: 12px;
+        left: calc(var(--gutter) + 12px);
+        color: var(--muted);
+      }
+      .search {
+        appearance: none;
+        background: var(--bg);
+        border-color: transparent;
+        padding-left: 40px;
+        font-size: 16px;
+        height: 44px;
+        border-radius: 12px;
+      }
+      .mobile-nav {
+        display: flex;
+        padding: 0 var(--gutter);
+        background: white;
+        position: sticky;
+        top: 0;
+        z-index: 2;
         border-bottom: 1px solid var(--line);
       }
-
-      .main {
-        padding: 22px;
+      .mobile-nav button {
+        flex: 1;
+        border: none;
+        background: none;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--muted);
+        position: relative;
+        min-height: 46px;
       }
-
+      .mobile-nav [aria-pressed="true"] { color: var(--blue); }
+      .mobile-nav [aria-pressed="true"]::after {
+        content: "";
+        position: absolute;
+        background: currentColor;
+        border-radius: 4px;
+        height: 3px;
+        bottom: 0;
+        inset-inline: 30%;
+      }
+      .main { padding: 0 var(--gutter) calc(30px + env(safe-area-inset-bottom)); }
       .toolbar {
-        align-items: stretch;
-        flex-direction: column;
+        margin: 0;
+        padding: 10px 0;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
       }
+      .toolbar:has(#speakAll[aria-pressed="true"]) {
+        position: sticky;
+        top: 47px;
+        background: var(--bg);
+        z-index: 1;
+      }
+      .toolbar h2 { font-size: 17px; }
+      .toolbar p { margin-top: 3px; font-size: 13px; line-height: 1.5; }
+      .heading { flex: 1 1 130px; }
+      .mobile-date:not([hidden]) {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        min-height: 44px;
+        position: relative;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .mobile-date select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+      }
+      .mobile-date:focus-within { outline: 2px solid var(--blue); }
+      .mobile-date .icon { width: 17px; }
+      .mobile-date small { font-weight: 400; color: var(--muted); }
+      .actions { gap: 3px; margin-left: auto; }
+      .speed, .speak-all, .review-refresh {
+        height: 44px;
+        font-size: 14px;
+        border: none;
+        border-radius: 12px;
+      }
+      .speed { min-width: 46px; background: transparent; color: var(--muted); }
+      #voice { color: var(--blue); padding: 0 4px; }
+      .speak-all { background: #e2ecff; color: var(--blue); padding: 0 12px; }
+      .speak-all .icon { width: 16px; }
+      .word-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .word-card {
+        border-radius: 18px;
+        padding: 18px 18px 0;
+        box-shadow: 0 3px 10px #192f5508;
+      }
+      .word-head { border: none; padding: 0; align-items: center; margin-bottom: 4px; }
+      .word-title { font-size: 28px; letter-spacing: -0.5px; }
+      .word-title.long { font-size: clamp(21px, 6.6vw, 28px); }
+      .voice-button, .inline-voice-button {
+        width: 46px;
+        height: 46px;
+        flex-basis: 46px;
+        background: #edf3ff;
+        border: none;
+        border-radius: 50%;
+      }
+      .voice-button .icon { width: 24px; height: 24px; }
+      .voice-button:active, .inline-voice-button:active { background: #c8ddff; }
+      .pronunciation { color: var(--muted); font-size: 15px; line-height: 1.55; }
+      .meaning { margin: 14px 0 5px; font-size: 18px; font-weight: 600; line-height: 1.55; }
+      .part, .source-date { color: var(--muted); font-size: 14px; line-height: 1.55; }
+      .example {
+        margin: 16px 0;
+        padding-left: 12px;
+        border-left: 3px solid #aac6ff;
+        line-height: 1.55;
+        font-size: 17px;
+      }
+      .example span { display: block; margin-top: 4px; font-size: 15px; color: var(--muted); }
+      .word-card details { border-top: 1px solid var(--line); margin-top: 14px; }
+      .word-card summary {
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: var(--blue);
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      summary::-webkit-details-marker { display: none; }
+      details[open] summary .icon { transform: rotate(180deg); }
+      details[open] .expand, details:not([open]) .collapse { display: none; }
+      .field { margin: 0 0 14px; line-height: 1.75; }
+      .sub-list { margin-left: 16px; }
+      .sub-list li { margin: 6px 0; }
+      .review-toolbar { font-size: 14px; margin-bottom: 12px; padding: 6px 12px; }
+      .review-toolbar p { display: none; }
+      .srs-stats { margin: 0; }
+      .review-refresh { color: var(--blue); background: #edf3ff; padding: 0 10px; }
+      .srs-card { padding: 0; }
+      .srs-prompt { padding: 32px 16px; border: none; }
+      #showAnswer { min-height: 48px; width: 100%; color: white; background: var(--blue); }
+      .srs-card:has(.srs-answer:not([hidden])) .srs-prompt { padding: 0; }
+      .srs-card:has(.srs-answer:not([hidden])) .srs-prompt > h3 { display: none; }
+      .srs-answer { margin: 0; }
+      .srs-answer .word-card { box-shadow: none; border: none; }
+      .srs-ratings {
+        position: sticky;
+        bottom: 0;
+        background: white;
+        gap: 5px;
+        padding: 10px 6px calc(10px + env(safe-area-inset-bottom));
+        margin: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0 0 18px 18px;
+      }
+      .srs-rating { font-size: 15px; min-height: 56px; }
+    }
+    @media (max-width: 359px) {
+      .mobile-date small { display: none; }
+      .heading { flex-basis: 108px; }
+      .speak-all { padding: 0 9px; }
+      .word-card:not(.srs-card) { padding: 14px 14px 0; }
+      .word-title { font-size: 25px; }
     }
   </style>
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></symbol>
+    <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4v16l14-8z"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect fill="currentColor" x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  </svg>
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
-        <h1>英语学习</h1>
-        <div class="status" id="status">读取中</div>
+        <svg class="icon" aria-hidden="true"><use href="#book"/></svg>
+        <div><h1>英语学习</h1><span id="mobileStats"></span></div>
+        <div class="status" id="status" role="status">读取中</div>
       </div>
 
-      <input class="search" id="search" type="search" placeholder="搜索单词、中文、例句">
+      <div class="search-box">
+        <svg class="icon" aria-hidden="true"><use href="#magnify"/></svg>
+        <input class="search" id="search" type="search" enterkeyhint="search" aria-label="搜索单词、中文、例句" placeholder="搜索单词、中文、例句">
+      </div>
 
       <div class="stats">
         <div class="stat">
@@ -504,16 +774,34 @@
       <div class="date-list" id="dateList"></div>
     </aside>
 
+    <nav class="mobile-nav" aria-label="学习模式">
+      <button type="button" data-view="words">单词</button>
+      <button type="button" data-view="review">回顾</button>
+      <button type="button" data-view="adverbs">副词</button>
+    </nav>
+
     <main class="main">
       <div class="toolbar">
-        <div>
+        <label class="mobile-date" hidden>
+          <span id="selectedDate"></span>
+          <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
+          <small id="selectedCount"></small>
+          <select id="datePicker" aria-label="选择学习日期"></select>
+        </label>
+        <div class="heading">
           <h2 id="currentDate">学习记录</h2>
           <p id="summary">自动读取 英语学习.md</p>
         </div>
         <div class="actions">
-          <button class="reload" id="exportReview" type="button">导出回顾记录</button>
-          <button class="speak-all" id="speakAll" type="button">朗读当前日期</button>
-          <button class="reload" id="reload" type="button">刷新</button>
+          <button class="reload" id="exportReview" type="button" aria-label="导出回顾记录" title="导出回顾记录">
+            <svg class="icon" aria-hidden="true"><use href="#download"/></svg><span>导出回顾记录</span>
+          </button>
+          <button class="speed" id="voice" type="button" title="切换美式英语声线">女声</button>
+          <button class="speed" id="speed" type="button" aria-label="切换语速，当前 1 倍">1×</button>
+          <button class="speak-all" id="speakAll" type="button">连读</button>
+          <button class="reload" id="reload" type="button" aria-label="刷新" title="刷新">
+            <svg class="icon" aria-hidden="true"><use href="#refresh"/></svg><span>刷新</span>
+          </button>
         </div>
       </div>
 
@@ -539,6 +827,9 @@
       wordCount: document.querySelector("#wordCount"),
       dateCount: document.querySelector("#dateCount"),
       dateList: document.querySelector("#dateList"),
+      datePicker: document.querySelector("#datePicker"),
+      speed: document.querySelector("#speed"),
+      voice: document.querySelector("#voice"),
       currentDate: document.querySelector("#currentDate"),
       summary: document.querySelector("#summary"),
       content: document.querySelector("#content"),
@@ -546,6 +837,15 @@
       exportReview: document.querySelector("#exportReview"),
       speakAll: document.querySelector("#speakAll")
     };
+
+    const mobile = matchMedia("(max-width: 860px)");
+    const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+
+    function positionTools() {
+      const container = document.querySelector(mobile.matches ? ".brand" : ".actions");
+      container.append(el.exportReview, el.reload);
+    }
+    positionTools();
 
     function cleanSpeechText(value) {
       return value
@@ -555,108 +855,120 @@
         .trim();
     }
 
-    function getEnglishVoice() {
-      const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-      return voices.find(voice => voice.lang === "en-US")
-        || voices.find(voice => voice.lang && voice.lang.startsWith("en-"))
-        || null;
+
+    let player = null;
+    let speaker = "female";
+    try {
+      if (localStorage.getItem("english-learning-voice") === "male") speaker = "male";
+    } catch { /* The selection still works without storage. */ }
+    function renderVoice() {
+      el.voice.textContent = speaker === "female" ? "女声" : "男声";
+      el.voice.setAttribute("aria-label", `切换声线，当前${el.voice.textContent}`);
+    }
+    renderVoice();
+    el.voice.addEventListener("click", () => {
+      stopAudio();
+      speaker = speaker === "female" ? "male" : "female";
+      renderVoice();
+      try { localStorage.setItem("english-learning-voice", speaker); } catch {}
+    });
+    let speed = 1;
+    let statusTimer;
+
+    function setStatus(message = "已同步", temporary = false) {
+      clearTimeout(statusTimer);
+      el.status.textContent = message;
+      el.status.classList.toggle("ready", message === "已同步");
+      if (temporary) statusTimer = setTimeout(() => setStatus(), 2200);
     }
 
-    function waitForEnglishVoice(timeout = 1500) {
-      const voice = getEnglishVoice();
-      if (voice || !("speechSynthesis" in window)) return Promise.resolve(voice);
-
-      return new Promise(resolve => {
-        let finished = false;
-        const finish = () => {
-          if (finished) return;
-          finished = true;
-          window.speechSynthesis.removeEventListener("voiceschanged", finish);
-          resolve(getEnglishVoice());
-        };
-        window.speechSynthesis.addEventListener("voiceschanged", finish, { once: true });
-        setTimeout(finish, timeout);
-      });
+    function updatePlayButton() {
+      const playing = player?.button === el.speakAll;
+      const label = state.query.trim() ? "朗读搜索结果"
+        : state.activeView === "adverbs" ? "朗读副词"
+        : state.activeView === "review" ? "朗读回顾单词"
+        : "朗读当前日期";
+      el.speakAll.setAttribute("aria-pressed", String(playing));
+      el.speakAll.setAttribute("aria-label", playing ? "停止朗读" : label);
+      el.speakAll.innerHTML = playing ? icon("stop") + "停止" : icon("play") + (mobile.matches ? "连读" : label);
     }
 
-    function createUtterance(text, voice, rate) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "en-US";
-      utterance.rate = rate;
-      utterance.pitch = 1;
-      if (voice) utterance.voice = voice;
-      return utterance;
+    function stopAudio() {
+      if (!player) return;
+      const previous = player;
+      player = null;
+      previous.button.setAttribute("aria-pressed", "false");
+      previous.audio.pause();
+      previous.audio.removeAttribute("src");
+      previous.audio.load();
+      if (previous.utterance) window.speechSynthesis.cancel();
+      updatePlayButton();
+      setStatus();
     }
 
-    async function speakText(text, retry = true) {
-      if (!("speechSynthesis" in window)) {
-        el.status.textContent = "不支持语音";
-        return;
-      }
-
-      const speechText = cleanSpeechText(text);
-      if (!speechText) return;
-
-      window.speechSynthesis.cancel();
-      const voice = await waitForEnglishVoice();
-      const utterance = createUtterance(speechText, voice, 0.86);
-      utterance.onstart = () => {
-        el.status.textContent = "朗读中";
-      };
-      utterance.onend = () => {
-        el.status.textContent = "已同步";
-      };
-      utterance.onerror = event => {
-        if (retry && !["canceled", "interrupted"].includes(event.error)) {
-          el.status.textContent = "正在重试语音";
-          setTimeout(() => speakText(speechText, false), 250);
-          return;
-        }
-        el.status.textContent = "朗读失败，请再点一次";
-      };
-      window.speechSynthesis.resume();
-      window.speechSynthesis.speak(utterance);
-    }
-
-    async function speakWords(words) {
-      if (!("speechSynthesis" in window)) {
-        el.status.textContent = "不支持语音";
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-      const voice = await waitForEnglishVoice();
+    function speakWords(words, button = el.speakAll) {
+      const toggleOff = player?.button === button;
+      stopAudio();
       const queue = words.map(item => cleanSpeechText(item.word)).filter(Boolean);
+      if (!queue.length || toggleOff) return;
 
-      if (!queue.length) return;
-
+      // Reuse the element unlocked by the user's tap for the whole playlist.
+      const audio = new Audio();
+      const session = { audio, button };
+      player = session;
+      button.setAttribute("aria-pressed", "true");
+      updatePlayButton();
       let index = 0;
-      const speakNext = () => {
-        if (index >= queue.length) {
-          el.status.textContent = "已同步";
-          return;
-        }
 
-        const utterance = createUtterance(queue[index], voice, 0.82);
-        utterance.onstart = () => {
-          el.status.textContent = `朗读中 ${index + 1}/${queue.length}`;
-        };
+      function next() {
+        if (player !== session) return;
+        if (++index === queue.length) return stopAudio();
+        setTimeout(play, 450);
+      }
+
+      function failed() {
+        if (player !== session) return;
+        stopAudio();
+        setStatus("播放失败，请检查网络后重试", true);
+      }
+
+      function fallback() {
+        if (player !== session || session.utterance) return;
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return failed();
+        const voices = window.speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+        const voice = voices.find(v => /^en[-_]US$/i.test(v.lang)) || voices[0];
+        const utterance = new SpeechSynthesisUtterance(queue[index]);
+        session.utterance = utterance;
+        utterance.lang = "en-US";
+        if (voice) utterance.voice = voice;
+        utterance.rate = 0.88 * speed;
         utterance.onend = () => {
-          index += 1;
-          speakNext();
+          session.utterance = null;
+          next();
         };
-        utterance.onerror = event => {
-          if (["canceled", "interrupted"].includes(event.error)) return;
-          index += 1;
-          el.status.textContent = `跳过失败语音 ${index}/${queue.length}`;
-          setTimeout(speakNext, 200);
-        };
-        window.speechSynthesis.resume();
+        utterance.onerror = failed;
+        setStatus("使用系统英语语音", true);
         window.speechSynthesis.speak(utterance);
-      };
+      }
 
-      speakNext();
+      function play() {
+        if (player !== session) return;
+        const key = encodeURIComponent(queue[index].toLowerCase());
+        audio.src = `./audio/${speaker}/${key}.mp3`;
+        audio.playbackRate = speed;
+        audio.play().catch(fallback);
+      }
+      audio.onended = next;
+      audio.onerror = fallback;
+      play();
     }
+
+    el.speed.addEventListener("click", () => {
+      speed = speed === 1 ? 0.8 : 1;
+      el.speed.textContent = speed + "×";
+      el.speed.setAttribute("aria-label", `切换语速，当前 ${speed} 倍`);
+      if (player) player.audio.playbackRate = speed;
+    });
 
     function escapeHtml(value) {
       return value
@@ -668,7 +980,7 @@
     }
 
     function highlight(value) {
-      const safe = escapeHtml(value);
+      const safe = escapeHtml(value).replace(/`([^`]+)`/g, "$1");
       const query = state.query.trim();
       if (!query) return safe;
       const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -684,35 +996,62 @@
       if (!isCoreField(field.name) || !field.value.trim()) return value;
       const speechText = cleanSpeechText(field.value);
       if (!speechText) return value;
-      return `${value}<button class="inline-voice-button" type="button" data-word="${escapeHtml(speechText)}" aria-label="朗读 ${escapeHtml(speechText)}" title="朗读 ${escapeHtml(speechText)}"><span aria-hidden="true">▶</span></button>`;
+      return `${value}<button class="inline-voice-button" type="button" data-word="${escapeHtml(speechText)}" aria-label="朗读 ${escapeHtml(speechText)}" title="朗读 ${escapeHtml(speechText)}">${icon("volume")}</button>`;
     }
 
-    function bindVoiceButtons() {
-      el.content.querySelectorAll(".voice-button, .inline-voice-button").forEach(button => {
-        button.addEventListener("click", () => speakText(button.dataset.word || ""));
+    function bindVoiceButtons(container = el.content) {
+      container.querySelectorAll(".voice-button, .inline-voice-button").forEach(button => {
+        button.addEventListener("click", () => speakWords([{ word: button.dataset.word }], button));
       });
+    }
+
+    function renderField(field) {
+      const children = field.children.length
+        ? `<ul class="sub-list">${field.children.map(child => `<li>${highlight(child)}</li>`).join("")}</ul>`
+        : "";
+      return `<div class="field"><span class="field-name">${highlight(field.name)}：</span>${renderSpeakableValue(field)}${children}</div>`;
     }
 
     function renderWordCard(item, fallbackIndex) {
       const index = item.index || String(fallbackIndex);
-      const fields = item.fields.map(field => {
-        const children = field.children.length
-          ? `<ul class="sub-list">${field.children.map(child => `<li>${highlight(child)}</li>`).join("")}</ul>`
-          : "";
+      if (mobile.matches) {
+        const value = name => item.fields.find(field => field.name === name)?.value || "";
+        const date = value("学习日期");
+        const pronunciation = value("读音").replace(/；(?:参考)?音标：/, "  ");
+        const examples = item.fields.filter(field => field.name === "例句").map(field => {
+          const split = field.value.match(/^(.+?[.?!])\s+(?=[\u3400-\u9fff“（])/);
+          if (!split) return `<div class="example">${highlight(field.value)}</div>`;
+          return `<div class="example" lang="en">${highlight(split[1])}<span lang="zh-CN">${highlight(field.value.slice(split[0].length))}</span></div>`;
+        }).join("");
+        const details = item.fields.filter(field => !["学习日期", "读音", "中文意思", "词性", "例句"].includes(field.name));
+        const query = state.query.trim().toLowerCase();
+        const open = query && wordMatchesQuery({ word: "", fields: details }, query)
+          && !item.word.toLowerCase().includes(query);
         return `
-          <div class="field">
-            <span class="field-name">${highlight(field.name)}：</span>${renderSpeakableValue(field)}
-            ${children}
-          </div>
+          <article class="word-card">
+            ${date ? `<div class="source-date">${escapeHtml(date)}</div>` : ""}
+            <div class="word-head">
+              <h3 class="word-title${item.word.length > 12 ? " long" : ""}" lang="en">${highlight(item.word)}</h3>
+              <button class="voice-button" type="button" data-word="${escapeHtml(item.word)}" aria-label="朗读 ${escapeHtml(item.word)}">${icon("volume")}</button>
+            </div>
+            <div class="pronunciation">${highlight(pronunciation)}</div>
+            <div class="meaning">${highlight(value("中文意思"))}</div>
+            <div class="part">${highlight(value("词性"))}</div>
+            ${examples}
+            <details ${open ? "open" : ""}>
+              <summary><span class="expand">查看详细讲解</span><span class="collapse">收起讲解</span>${icon("down")}</summary>
+              ${details.map(renderField).join("")}
+            </details>
+          </article>
         `;
-      }).join("");
-
+      }
+      const fields = item.fields.map(renderField).join("");
       return `
         <article class="word-card">
           <div class="word-head">
             <h3 class="word-title">${highlight(item.word)}</h3>
             <button class="voice-button" type="button" data-word="${escapeHtml(item.word)}" aria-label="朗读 ${escapeHtml(item.word)}" title="朗读 ${escapeHtml(item.word)}">
-              <span aria-hidden="true">▶</span>
+              ${icon("volume")}
             </button>
             <span class="word-index">#${escapeHtml(index)}</span>
           </div>
@@ -776,7 +1115,7 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      el.status.textContent = "记录已导出";
+      setStatus("记录已导出", true);
     }
 
     function srsKey(item) {
@@ -1001,7 +1340,32 @@
       });
     }
 
+    function selectView(view, date = state.activeDate) {
+      stopAudio();
+      state.query = el.search.value = "";
+      state.activeView = view;
+      state.activeDate = date;
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    document.querySelectorAll("[data-view]").forEach(button => {
+      button.addEventListener("click", () => selectView(button.dataset.view));
+    });
+    el.datePicker.addEventListener("change", () => selectView("words", el.datePicker.value));
+
     function renderDates() {
+      document.querySelectorAll("[data-view]").forEach(button => {
+        button.setAttribute("aria-pressed", String(!state.query.trim() && button.dataset.view === state.activeView));
+      });
+      const day = state.days.find(item => item.date === state.activeDate);
+      el.datePicker.parentElement.hidden = !day || state.activeView !== "words" || !!state.query.trim();
+      if (day) {
+        el.datePicker.value = day.date;
+        document.querySelector("#selectedDate").textContent = day.date;
+        document.querySelector("#selectedCount").textContent = `${day.words.length} 词`;
+      }
+      if (mobile.matches) return;
       el.dateList.innerHTML = "";
       const totalWords = state.days.reduce((sum, day) => sum + day.words.length, 0);
       if (totalWords) {
@@ -1010,11 +1374,7 @@
         reviewButton.type = "button";
         reviewButton.className = `date-button${state.activeView === "review" ? " active" : ""}`;
         reviewButton.innerHTML = `<span>回顾模块</span><span>${dueCount}</span>`;
-        reviewButton.addEventListener("click", () => {
-          state.activeView = "review";
-          if (!state.reviewWords.length) refreshReviewWords();
-          render();
-        });
+        reviewButton.addEventListener("click", () => selectView("review"));
         el.dateList.appendChild(reviewButton);
       }
 
@@ -1023,10 +1383,7 @@
       adverbButton.type = "button";
       adverbButton.className = `date-button${state.activeView === "adverbs" ? " active" : ""}`;
       adverbButton.innerHTML = `<span>副词模块</span><span>${adverbWords.length}</span>`;
-      adverbButton.addEventListener("click", () => {
-        state.activeView = "adverbs";
-        render();
-      });
+      adverbButton.addEventListener("click", () => selectView("adverbs"));
       el.dateList.appendChild(adverbButton);
 
       for (const day of state.days) {
@@ -1034,11 +1391,7 @@
         button.type = "button";
         button.className = `date-button${state.activeView === "words" && day.date === state.activeDate ? " active" : ""}`;
         button.innerHTML = `<span>${escapeHtml(day.date)}</span><span>${day.words.length}</span>`;
-        button.addEventListener("click", () => {
-          state.activeView = "words";
-          state.activeDate = day.date;
-          render();
-        });
+        button.addEventListener("click", () => selectView("words", day.date));
         el.dateList.appendChild(button);
       }
     }
@@ -1084,7 +1437,7 @@
           <article class="word-card srs-card">
             <div class="srs-prompt">
               <h3 class="word-title">${highlight(current.word)}</h3>
-              <button class="srs-show" id="showAnswer" type="button">显示答案</button>
+              <button class="srs-show" id="showAnswer" type="button" ${state.reviewAnswerShown ? "hidden" : ""}>显示答案</button>
               <div class="srs-answer" id="srsAnswer" ${state.reviewAnswerShown ? "" : "hidden"}>
                 ${answer}
                 <div class="srs-ratings">
@@ -1099,6 +1452,7 @@
         </section>
       `;
       document.querySelector("#refreshReview").addEventListener("click", () => {
+        stopAudio();
         refreshReviewWords();
         renderReviewContent();
       });
@@ -1108,19 +1462,23 @@
       });
       el.content.querySelectorAll(".srs-rating").forEach(button => {
         button.addEventListener("click", () => {
+          stopAudio();
           scheduleReview(current, button.dataset.rating);
           state.reviewIndex += 1;
           state.reviewAnswerShown = false;
           if (state.reviewIndex >= state.reviewWords.length) refreshReviewWords();
           renderReviewContent();
+          if (mobile.matches) window.scrollTo(0, 0);
         });
       });
       bindVoiceButtons();
     }
 
     function renderContent() {
+      el.speakAll.disabled = false;
       if (state.query.trim()) {
         const results = getGlobalSearchResults();
+        el.speakAll.disabled = !results.length;
         el.currentDate.textContent = "全局搜索";
         el.summary.textContent = `搜索结果：${results.length} 个单词`;
 
@@ -1129,9 +1487,21 @@
           return;
         }
 
-        const cards = results.map((item, index) => renderWordCard(item, index + 1)).join("");
-        el.content.innerHTML = `<section class="word-grid">${cards}</section>`;
-        bindVoiceButtons();
+        el.content.innerHTML = '<section class="word-grid"></section><button type="button" class="reload more-results">加载更多</button>';
+        const grid = el.content.querySelector(".word-grid");
+        const more = el.content.querySelector(".more-results");
+        let shown = 0;
+        function showMore() {
+          const page = results.slice(shown, shown + 12);
+          const batch = document.createElement("template");
+          batch.innerHTML = page.map((item, index) => renderWordCard(item, shown + index + 1)).join("");
+          bindVoiceButtons(batch.content);
+          grid.append(batch.content);
+          shown += page.length;
+          if (shown >= results.length) more.remove();
+        }
+        more.addEventListener("click", showMore);
+        showMore();
         return;
       }
 
@@ -1177,16 +1547,15 @@
       const totalWords = state.days.reduce((sum, day) => sum + day.words.length, 0);
       el.wordCount.textContent = totalWords;
       el.dateCount.textContent = state.days.length;
-      el.speakAll.textContent = state.query.trim() ? "朗读搜索结果"
-        : state.activeView === "adverbs" ? "朗读副词"
-        : state.activeView === "review" ? "朗读回顾单词"
-        : "朗读当前日期";
+      document.querySelector("#mobileStats").textContent = `${totalWords} 个单词 · ${state.days.length} 个学习日`;
+      updatePlayButton();
       renderDates();
       renderContent();
     }
 
     async function loadMarkdown() {
-      el.status.textContent = "读取中";
+      stopAudio();
+      setStatus("读取中");
       try {
         const response = await fetch(`./英语学习.md?ts=${Date.now()}`, { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1194,11 +1563,12 @@
         state.days = parseMarkdown(markdown);
         await loadReviewProgress();
         state.reviewWords = [];
-        state.activeDate = state.activeDate || (state.days[0] && state.days[0].date) || "";
-        el.status.textContent = "已同步";
+        if (!state.days.some(day => day.date === state.activeDate)) state.activeDate = state.days[0]?.date || "";
+        el.datePicker.replaceChildren(...state.days.map(day => new Option(`${day.date} · ${day.words.length} 词`, day.date)));
+        setStatus();
         render();
       } catch (error) {
-        el.status.textContent = "失败";
+        setStatus("读取失败", true);
         el.content.innerHTML = `
           <div class="error">
             无法自动读取 英语学习.md。请用本地服务器打开这个页面，例如运行：
@@ -1209,9 +1579,20 @@
     }
 
     el.search.addEventListener("input", event => {
+      stopAudio();
       state.query = event.target.value;
       render();
     });
+
+    el.search.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.isComposing) el.search.blur();
+    });
+    mobile.addEventListener("change", () => {
+      stopAudio();
+      positionTools();
+      render();
+    });
+    window.addEventListener("pagehide", stopAudio);
 
     el.reload.addEventListener("click", loadMarkdown);
     el.exportReview.addEventListener("click", exportReviewProgress);
@@ -1237,10 +1618,6 @@
       if (!originalDay) return;
       speakWords(dayMatches(originalDay).words);
     });
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = getEnglishVoice;
-    }
 
     loadMarkdown();
   </script>
