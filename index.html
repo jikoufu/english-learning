@@ -389,6 +389,34 @@
       border-color: var(--blue);
     }
 
+    .example {
+      display: flow-root;
+      line-height: 1.55;
+    }
+
+    .example .translation {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .example .inline-voice-button {
+      float: right;
+      width: 44px;
+      height: 44px;
+      margin: 0 0 0 8px;
+      border-radius: 50%;
+    }
+
+    .example .inline-voice-button:not([aria-pressed="true"]) {
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+
+    .example button[aria-pressed="true"] .listen,
+    .example button:not([aria-pressed="true"]) .stop { display: none; }
+
     .topic {
       margin: 0 0 18px;
       padding: 12px 14px;
@@ -684,7 +712,6 @@
         line-height: 1.55;
         font-size: 17px;
       }
-      .example span { display: block; margin-top: 4px; font-size: 15px; color: var(--muted); }
       .word-card details { border-top: 1px solid var(--line); margin-top: 14px; }
       .word-card summary {
         min-height: 48px;
@@ -906,10 +933,13 @@
       setStatus();
     }
 
-    function speakWords(words, button = el.speakAll) {
+    function speakWords(words) {
+      playAudio(words.map(item => cleanSpeechText(item.word)).filter(Boolean), el.speakAll);
+    }
+
+    function playAudio(queue, button) {
       const toggleOff = player?.button === button;
       stopAudio();
-      const queue = words.map(item => cleanSpeechText(item.word)).filter(Boolean);
       if (!queue.length || toggleOff) return;
 
       // Reuse the element unlocked by the user's tap for the whole playlist.
@@ -953,7 +983,10 @@
 
       function play() {
         if (player !== session) return;
-        const key = encodeURIComponent(queue[index].toLowerCase());
+        const text = queue[index].toLowerCase();
+        const key = button.dataset.sentence
+          ? "examples/" + text.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+          : encodeURIComponent(text);
         audio.src = `./audio/${speaker}/${key}.mp3`;
         audio.playbackRate = speed;
         audio.play().catch(fallback);
@@ -1001,14 +1034,46 @@
 
     function bindVoiceButtons(container = el.content) {
       container.querySelectorAll(".voice-button, .inline-voice-button").forEach(button => {
-        button.addEventListener("click", () => speakWords([{ word: button.dataset.word }], button));
+        button.addEventListener("click", () => {
+          const text = button.dataset.sentence || cleanSpeechText(button.dataset.word);
+          if (text) playAudio([text], button);
+        });
       });
+    }
+
+    function renderExample(value, label = "") {
+      // Keep the boundary and filename in sync with tools/generate_audio.py.
+      const match = value.match(/^(.+?[.!?](?=\s|$)|`[^`]+`)/);
+      const prefix = label ? `<span class="field-name">${highlight(label)}：</span>` : "";
+      if (!match || /[\u3400-\u9fff]/.test(match[1])) {
+        return `<div class="field">${prefix}${highlight(value)}</div>`;
+      }
+      const sentence = match[1].replaceAll("`", "").trim();
+      const translation = value.slice(match[0].length).trim();
+      return `
+        <div class="example">
+          <button class="inline-voice-button" type="button" data-sentence="${escapeHtml(sentence)}"
+            aria-label="朗读例句 ${escapeHtml(sentence)}" aria-pressed="false" title="朗读例句">
+            <span class="listen">${icon("volume")}</span><span class="stop">${icon("stop")}</span>
+          </button>
+          ${prefix}<span lang="en">${highlight(sentence)}</span>
+          <span class="translation" lang="zh-CN">${highlight(translation)}</span>
+        </div>
+      `;
+    }
+
+    function renderChild(child) {
+      const example = child.match(/^([^：:]*例句)[：:]\s*(.+)$/);
+      return example ? renderExample(example[2], example[1]) : highlight(child);
     }
 
     function renderField(field) {
       const children = field.children.length
-        ? `<ul class="sub-list">${field.children.map(child => `<li>${highlight(child)}</li>`).join("")}</ul>`
+        ? `<ul class="sub-list">${field.children.map(child => `<li>${renderChild(child)}</li>`).join("")}</ul>`
         : "";
+      if (field.name.endsWith("例句")) {
+        return `<div class="field">${renderExample(field.value, field.name)}${children}</div>`;
+      }
       return `<div class="field"><span class="field-name">${highlight(field.name)}：</span>${renderSpeakableValue(field)}${children}</div>`;
     }
 
@@ -1018,11 +1083,8 @@
         const value = name => item.fields.find(field => field.name === name)?.value || "";
         const date = value("学习日期");
         const pronunciation = value("读音").replace(/；(?:参考)?音标：/, "  ");
-        const examples = item.fields.filter(field => field.name === "例句").map(field => {
-          const split = field.value.match(/^(.+?[.?!])\s+(?=[\u3400-\u9fff“（])/);
-          if (!split) return `<div class="example">${highlight(field.value)}</div>`;
-          return `<div class="example" lang="en">${highlight(split[1])}<span lang="zh-CN">${highlight(field.value.slice(split[0].length))}</span></div>`;
-        }).join("");
+        const examples = item.fields.filter(field => field.name === "例句")
+          .map(field => renderExample(field.value)).join("");
         const details = item.fields.filter(field => !["学习日期", "读音", "中文意思", "词性", "例句"].includes(field.name));
         const query = state.query.trim().toLowerCase();
         const open = query && wordMatchesQuery({ word: "", fields: details }, query)

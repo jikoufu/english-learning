@@ -15,6 +15,7 @@ from kokoro_onnx import Kokoro
 
 ROOT = Path(__file__).resolve().parents[1]
 WORD = re.compile(r"^(?:### (?:\d+\.\s*)?|- (?:核心动词|核心形容词|核心词|动词原形|单数形式)：)(.+)$", re.M)
+EXAMPLE = re.compile(r"^ *- [^：:\n]*例句[：:][ \t]*(.+)$", re.M)
 # Technical names, letter-by-letter abbreviations and verb stress in this vocabulary.
 PHONEMES = {
     "asc": "ˈeɪ ˈɛs sˈiː",
@@ -59,14 +60,42 @@ def synthesize(kokoro, word, voice, male):
                          speed=0.93 if male else 0.88, lang="en-us", is_phonemes=word in PHONEMES)
 
 
-def main(models):
-    output = ROOT / "audio"
-    output.mkdir(exist_ok=True)
-    markdown = (ROOT / "英语学习.md").read_text(encoding="utf-8")
+def example_text(value):
+    # The translation can itself start with English, e.g. "Java 是…".
+    match = re.match(r"^(.+?[.!?](?=\s|$)|`[^`]+`)", value)
+    if not match or re.search(r"[\u3400-\u9fff]", match[1]):
+        return ""
+    return match[1].replace("`", "").strip()
+
+
+def spoken_sentence(text):
+    # Keep the displayed sentence unchanged, even when the voice needs a cue.
+    text = text.replace("COUNT(*)", "count star").replace(" > ", " greater than ")
+    text = text.replace("/data", "slash data").replace("60001", "sixty thousand one")
+    text = text.replace("DeepEval", "Deep E val").replace("Cloudflared", "Cloud flared")
+    text = text.replace("an inode", "an eye node")
+    text = text.replace("I read an article about API testing.", "I red an article about API testing.")
+    text = text.replace("JSON", "Jason").replace("AI-assisted", "AI assisted")
+    text = re.sub(r"\b(UI|VS|ID|DESC)\b", lambda m: " ".join(m[0]), text)
+    return text
+
+
+def clips(markdown):
     words = {" ".join(re.sub(r"[^\w\s-]", " ", w, flags=re.ASCII).lower().split())
              for w in WORD.findall(markdown)}
-    missing = [(w, folder) for folder in ("female", "male") for w in sorted(words)
-               if w and not (output / folder / f"{w}.mp3").exists()]
+    items = {word: word for word in words if word}
+    for value in EXAMPLE.findall(markdown):
+        sentence = example_text(value)
+        if not sentence:
+            continue
+        slug = re.sub("[^a-z0-9]+", "-", sentence.lower()).strip("-")
+        key = f"examples/{slug}"
+        if items.setdefault(key, sentence) != sentence:
+            raise ValueError(f"Conflicting sentence filenames for {key}")
+    return items
+
+
+def generate(models, missing):
     if not missing:
         return
     options = ort.SessionOptions()
@@ -75,12 +104,27 @@ def main(models):
     kokoro = Kokoro.from_session(session, str(models / "voices-v1.0.bin"))
     bella = kokoro.voices["af_bella"]
     voices = {"female": bella, "male": .7 * kokoro.voices["am_michael"] + .3 * bella}
-    for word, folder in missing:
-        samples, rate = synthesize(kokoro, word, voices[folder], folder == "male")
-        (output / folder).mkdir(exist_ok=True)
-        (output / folder / f"{word}.mp3").write_bytes(encode(samples, rate))
+    for path, text, folder in missing:
+        if path.parent.name == "examples":
+            samples, rate = kokoro.create(spoken_sentence(text), voice=voices[folder],
+                                          speed=0.94, lang="en-us")
+        else:
+            samples, rate = synthesize(kokoro, text, voices[folder], folder == "male")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(encode(samples, rate))
     print(f"Generated {len(missing)} clips.")
 
 
+def pending(root=ROOT):
+    items = clips((root / "英语学习.md").read_text(encoding="utf-8"))
+    jobs = []
+    for key, text in items.items():
+        for folder in ("female", "male"):
+            path = root / "audio" / folder / f"{key}.mp3"
+            if not path.exists():
+                jobs.append((path, text, folder))
+    return jobs
+
+
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    generate(Path(sys.argv[1]), pending())
