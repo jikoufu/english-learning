@@ -8,13 +8,12 @@
   <style>
     :root {
       color-scheme: light;
-      --bg: #f6f7f9;
+      --bg: #f3f6fb;
       --panel: #ffffff;
-      --text: #20242a;
-      --muted: #667085;
-      --line: #d8dee8;
-      --blue: #2563eb;
-      --green: #0f8a65;
+      --text: #162743;
+      --muted: #546680;
+      --line: #e1e7f1;
+      --blue: #205ad7;
       --amber: #b45309;
       --rose: #be123c;
       --shadow: 0 12px 30px rgba(24, 35, 58, 0.08);
@@ -50,7 +49,7 @@
       vertical-align: middle;
     }
 
-    .mobile-nav, .mobile-date, #mobileStats, .brand .icon, .reload .icon, .search-box .icon {
+    .mobile-date, [hidden] {
       display: none;
     }
 
@@ -60,49 +59,44 @@
       outline-offset: 2px;
     }
 
-    .app {
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: 320px minmax(0, 1fr);
-    }
-
-    .sidebar {
-      border-right: 1px solid var(--line);
-      background: #fbfcfe;
-      padding: 24px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow: auto;
-    }
-
     .brand {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 22px;
+      gap: 12px;
     }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 24px;
-      line-height: 1.2;
-      letter-spacing: 0;
+    .brand h1 { margin: 0; font-size: 21px; line-height: 1.2; }
+    .brand > .icon {
+      width: 42px;
+      height: 42px;
+      padding: 8px;
+      background: var(--blue);
+      color: white;
+      border-radius: 12px;
     }
-
+    #libraryStats { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
     .status {
-      min-width: 72px;
-      border: 1px solid #b9d6c9;
+      position: fixed;
+      z-index: 4;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      background: #172b49;
+      color: white;
       border-radius: 999px;
       padding: 6px 10px;
-      color: var(--green);
-      background: #edf8f3;
       font-size: 13px;
-      text-align: center;
       white-space: nowrap;
     }
-
+    .status.ready { display: none; }
+    .search-box { position: relative; }
+    .search-box .icon {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
     .search {
       width: 100%;
       height: 42px;
@@ -119,69 +113,13 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
     }
 
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 18px 0;
-    }
-
-    .stat {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--panel);
-      padding: 12px;
-    }
-
-    .stat strong {
-      display: block;
-      font-size: 22px;
-      line-height: 1.1;
-    }
-
-    .stat span {
-      display: block;
-      margin-top: 6px;
-      font-size: 12px;
+    .main { min-width: 0; }
+    .study-nav button {
       color: var(--muted);
-    }
-
-    .nav-title {
-      margin: 22px 0 10px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .date-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .date-button {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--panel);
-      color: var(--text);
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      border: 0;
+      background: transparent;
       cursor: pointer;
     }
-
-    .date-button.active {
-      color: #ffffff;
-      background: var(--blue);
-      border-color: var(--blue);
-    }
-
-    .main {
-      padding: 30px;
-      min-width: 0;
-    }
-
     .toolbar {
       display: flex;
       align-items: flex-end;
@@ -348,32 +286,17 @@
 
     .srs-rating.again { border-color: #dc2626; color: #b91c1c; }
     .srs-rating.hard { border-color: #d97706; color: #b45309; }
-    .srs-rating.good { border-color: #2563eb; color: #1d4ed8; }
+    .srs-rating.good { border-color: #205ad7; color: #1d4ed8; }
     .srs-rating.easy { border-color: #16a34a; color: #15803d; }
 
-    .voice-button {
-      width: 36px;
-      height: 36px;
-      flex: 0 0 36px;
+    .voice-button, .inline-voice-button {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: var(--blue);
-    }
-
-    .inline-voice-button {
-      width: 26px;
-      height: 26px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-left: 6px;
-      color: var(--blue);
       vertical-align: middle;
-      font-size: 12px;
-      line-height: 1;
+      color: var(--blue);
     }
-
+    .inline-voice-button { margin-left: 6px; }
     .speak-all:hover,
     .review-refresh:hover,
     .voice-button:hover,
@@ -426,50 +349,32 @@
       color: #713f12;
     }
 
-    .word-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 16px;
-    }
+    .word-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
     .word-card {
+      border-radius: 18px;
+      padding: 18px 18px 0;
+      box-shadow: 0 3px 10px #192f5508;
       overflow-wrap: anywhere;
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 8px;
-      box-shadow: var(--shadow);
-      padding: 18px;
       min-width: 0;
     }
 
     .word-head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 12px;
+      margin-bottom: 4px;
     }
-
     .word-title {
       margin: 0;
-      font-size: 22px;
+      font-size: 28px;
+      letter-spacing: -0.5px;
       line-height: 1.2;
       overflow-wrap: anywhere;
     }
-
-    .word-index {
-      color: var(--muted);
-      font-size: 13px;
-      white-space: nowrap;
-    }
-
-    .field {
-      margin: 10px 0;
-      line-height: 1.65;
-    }
-
     .field-name {
       color: var(--blue);
       font-weight: 700;
@@ -533,19 +438,288 @@
     .srs-rating small { font-size: 12px; }
     .more-results { display: block; margin: 16px auto; min-height: 44px; }
 
-    @media (max-width: 860px) {
-      :root {
-        --bg: #f3f6fb;
-        --text: #162743;
-        --muted: #546680;
-        --line: #e1e7f1;
-        --blue: #205ad7;
-        --gutter: clamp(12px, 4vw, 22px);
+    .word-title.long { font-size: clamp(21px, 6.6vw, 28px); }
+    .voice-button, .inline-voice-button {
+      width: 46px;
+      height: 46px;
+      flex-basis: 46px;
+      background: #edf3ff;
+      border: none;
+      border-radius: 50%;
+    }
+    .voice-button .icon { width: 24px; height: 24px; }
+    .voice-button:active, .inline-voice-button:active { background: #c8ddff; }
+    .pronunciation { color: var(--muted); font-size: 15px; line-height: 1.55; }
+    .meaning { margin: 14px 0 5px; font-size: 18px; font-weight: 600; line-height: 1.55; }
+    .part, .source-date { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .example {
+      margin: 16px 0;
+      padding-left: 12px;
+      border-left: 3px solid #aac6ff;
+      line-height: 1.55;
+      font-size: 17px;
+    }
+    .word-card details { border-top: 1px solid var(--line); margin-top: 14px; }
+    .word-card summary {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--blue);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    summary::-webkit-details-marker { display: none; }
+    details[open] summary .icon { transform: rotate(180deg); }
+    details[open] .expand, details:not([open]) .collapse { display: none; }
+    .field { margin: 0 0 14px; line-height: 1.75; }
+    .sub-list { margin-left: 16px; }
+    .sub-list li { margin: 6px 0; }
+    .srs-card { padding: 0; }
+    .srs-prompt { padding: 32px 16px; border: none; }
+    #showAnswer { min-height: 48px; width: 100%; color: white; background: var(--blue); }
+    .srs-card:has(.srs-answer:not([hidden])) .srs-prompt { padding: 0; }
+    .srs-card:has(.srs-answer:not([hidden])) .srs-prompt > h3 { display: none; }
+    .srs-answer { margin: 0; }
+    .srs-answer .word-card { box-shadow: none; border: none; }
+    .srs-ratings {
+      position: sticky;
+      bottom: 0;
+      background: white;
+      gap: 5px;
+      padding: 10px 6px calc(10px + env(safe-area-inset-bottom));
+      margin: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0 0 18px 18px;
+    }
+    .srs-rating { font-size: 15px; min-height: 56px; }
+
+    @media (min-width: 861px) {
+      :root { --gutter: clamp(22px, 2.8vw, 46px); }
+      html { scroll-padding-top: 110px; }
+      .app {
+        display: grid;
+        grid-template-columns: clamp(264px, 20vw, 284px) minmax(0, 1fr);
+        min-height: 100vh;
       }
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border-right: 1px solid var(--line);
+        padding: 0 16px;
+      }
+      .brand { padding: 26px 5px 24px; }
+      .search-box { margin-bottom: 18px; }
+      .search {
+        height: 44px;
+        border-radius: 10px;
+        padding: 0 32px 0 39px;
+        font-size: 14px;
+        background: var(--bg);
+        border-color: transparent;
+      }
+      .search:focus { background: white; }
+      .search-box kbd {
+        position: absolute;
+        inset: 11px 10px auto auto;
+        background: white;
+        padding: 2px 6px;
+        color: var(--muted);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        pointer-events: none;
+      }
+      .search-box:focus-within kbd, .search-box:has(input:not(:placeholder-shown)) kbd { display: none; }
+      .search:placeholder-shown { padding-right: 23px; }
+      .study-nav, .date-list { display: flex; flex-direction: column; gap: 3px; }
+      .study-nav button, .date-button, .tools .reload {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        padding: 0 14px;
+        background: transparent;
+        border: none;
+        border-radius: 10px;
+        font-size: 15px;
+        color: #39506e;
+        cursor: pointer;
+        text-align: left;
+      }
+      .study-nav button { font-weight: 600; font-size: 16px; }
+      .sidebar button:hover, .day-controls button:enabled:hover, .expand-all:hover,
+      .word-card summary:hover, .speed:hover { background-color: #f2f6fd; color: var(--blue); }
+      .sidebar button[aria-pressed="true"] { background: #eaf1ff; color: var(--blue); font-weight: 600; }
+      .sidebar small { margin-left: auto; font-size: 13px; font-weight: 400; }
+      .study-nav small { padding: 2px 8px; border-radius: 7px; background: var(--bg); }
+      .nav-title {
+        margin: 16px 0 6px;
+        padding: 20px 14px 6px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        border-top: 1px solid var(--line);
+      }
+      .date-list {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #d9e0ec transparent;
+        overscroll-behavior: contain;
+      }
+      .date-button { min-height: 39px; font-variant-numeric: tabular-nums; }
+      .date-button .icon { width: 17px; opacity: .8; }
+      .date-button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--blue); }
+      .tools {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid var(--line);
+        padding: 12px 0;
+      }
+      .tools .reload { font-size: 14px; gap: 8px; }
+      .tools .icon { width: 18px; }
+      #reload span { display: none; }
+      .main {
+        width: min(100%, 1290px);
+        margin: 0 auto;
+        padding: 0 var(--gutter) 44px;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        padding: 28px 0 22px;
+        margin: 0;
+        align-items: center;
+        gap: 12px;
+      }
+      .title-line, .day-controls:not([hidden]) { display: flex; align-items: center; }
+      .title-line { gap: 16px; }
+      .day-controls { gap: 5px; }
+      .day-controls button {
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        background: white;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        cursor: pointer;
+      }
+      .day-controls .icon { width: 17px; }
+      #newer .icon { transform: rotate(180deg); }
+      button:disabled { cursor: default; opacity: .45; }
+      .toolbar h2 { font-size: 26px; font-variant-numeric: tabular-nums; }
+      .toolbar p { font-size: 14px; margin-top: 5px; line-height: 1.5; }
+      .actions { flex-shrink: 0; gap: 0; font-size: 14px; }
+      .actions button { min-height: 40px; }
+      .expand-all {
+        background: transparent;
+        border: none;
+        padding: 0 12px;
+        margin-right: 8px;
+        border-radius: 10px;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .speed { background: white; border: 1px solid var(--line); color: var(--text); }
+      #voice { border-radius: 10px 0 0 10px; }
+      #speed { border-radius: 0 10px 10px 0; border-left: none; }
+      .speak-all {
+        background: var(--blue);
+        color: white;
+        border: none;
+        margin-left: 12px;
+        min-width: 112px;
+        border-radius: 10px;
+        box-shadow: 0 3px 7px #205ad71a;
+      }
+      .speak-all:enabled:hover, #showAnswer:hover { background: #184bbd; }
+      .speak-all .icon { width: 16px; }
+      .word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+      .word-card {
+        display: flex;
+        flex-direction: column;
+        padding: 21px 24px 0;
+        box-shadow: 0 2px 6px #21345905;
+      }
+      .word-grid > .word-card:only-child, .review-toolbar { grid-column: 1 / -1; width: min(100%, 760px); margin-inline: auto; }
+      .word-card:has(> .word-head .voice-button[aria-pressed=true]) { border-color: #92b6ff; }
+      .word-title { font-size: 30px; }
+      .voice-button:hover, .inline-voice-button:hover { box-shadow: 0 0 0 3px #205ad71a; }
+      .word-card > .example {
+        padding: 13px 14px;
+        background: #f5f8fe;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        margin: 18px 0 0;
+      }
+      .example + .example { margin-top: 8px; }
+      .example .inline-voice-button:not([aria-pressed="true"]) { background: white; }
+      .word-card > details { margin-top: auto; padding-top: 18px; border: none; }
+      .word-card summary { border-top: 1px solid var(--line); }
+      .word-card summary:hover { border-radius: 0 0 10px 10px; }
+      .word-card > details[open] { margin-top: 0; }
+      .word-card details[open] summary { margin-bottom: 8px; }
+      .word-grid:has(details[open]) { align-items: start; }
+      .word-card .field-name { color: #345179; }
+      .sub-list { padding-left: 4px; }
+      .source-date { font-size: 13px; margin-bottom: 8px; }
+      .srs-card { padding: 0; }
+      .srs-prompt { padding: 56px 32px; }
+      #showAnswer { width: min(100%, 300px); margin-top: 30px; }
+      .srs-answer .word-card { padding: 24px 30px 0; }
+      .review-toolbar { padding: 16px 20px; border-radius: 14px; }
+      .srs-ratings { padding: 14px 22px; gap: 12px; }
+      .srs-rating:hover { background-color: var(--bg); }
+      .srs-rating.good { background-color: #edf3ff; }
+      .srs-card kbd {
+        margin-left: 8px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background-color: #1627430d;
+        font: 12px "Segoe UI", sans-serif;
+      }
+      #showAnswer kbd { background-color: #ffffff30; }
+      .word-head:has([data-playing]) .word-title { color: var(--blue); }
+      .word-head [data-playing] { background: var(--blue); color: white; }
+
+    }
+    @media (min-width: 861px) and (max-width: 1060px) {
+      .word-grid { grid-template-columns: minmax(0, 1fr); }
+      .toolbar h2 { font-size: 22px; }
+      .title-line { gap: 8px; }
+      .actions .expand-all { margin-right: 4px; padding: 0 6px; }
+      .speed { min-width: 46px; }
+      .speak-all { min-width: 96px; padding: 0 8px; margin-left: 8px; }
+      .day-controls button { width: 28px; height: 28px; }
+    }
+    @media (min-width: 861px) and (max-height: 550px) {
+      .brand { padding-block: 10px; }
+      .search-box { margin-bottom: 6px; }
+      .study-nav { flex-direction: row; }
+      .study-nav button { flex: 1; justify-content: center; padding: 0; }
+      .study-nav .icon, .study-nav small, .nav-title { display: none; }
+      .tools { padding-block: 4px; }
+      .sidebar { overflow-y: auto; }
+      .date-list { min-height: 84px; }
+    }
+    @media (max-width: 860px) {
+      :root { --gutter: clamp(12px, 4vw, 22px); }
       body { -webkit-text-size-adjust: 100%; }
       .app { display: block; }
-      .sidebar { display: contents; }
-      .stats, .nav-title, .date-list, .reload span, .toolbar:has(.mobile-date:not([hidden])) .heading {
+      .sidebar, .tools { display: contents; }
+      .study-nav .icon, .study-nav small, kbd, .day-controls, .expand-all, .nav-title, .date-list, .reload span, .toolbar:has(.mobile-date:not([hidden])) .heading {
         display: none;
       }
       .brand {
@@ -561,24 +735,10 @@
         width: 38px;
         height: 38px;
         padding: 7px;
-        background: var(--blue);
-        color: white;
         border-radius: 11px;
       }
       .brand h1 { font-size: 19px; }
-      #mobileStats { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-      .status {
-        position: fixed;
-        z-index: 4;
-        top: 8px;
-        left: 50%;
-        transform: translateX(-50%);
-        pointer-events: none;
-        background: #172b49;
-        color: white;
-        border: none;
-      }
-      .status.ready { display: none; }
+      #libraryStats { font-size: 12px; margin-top: 2px; }
       .reload:not(.more-results) {
         position: absolute;
         top: 11px;
@@ -591,14 +751,8 @@
       }
       #exportReview { right: calc(var(--gutter) + 44px); }
       .reload .icon { display: inline-block; }
-      .search-box { position: relative; padding: 0 var(--gutter) 6px; background: white; }
-      .search-box .icon {
-        display: block;
-        position: absolute;
-        top: 12px;
-        left: calc(var(--gutter) + 12px);
-        color: var(--muted);
-      }
+      .search-box { padding: 0 var(--gutter) 6px; background: white; }
+      .search-box .icon { left: calc(var(--gutter) + 12px); }
       .search {
         appearance: none;
         background: var(--bg);
@@ -608,7 +762,7 @@
         height: 44px;
         border-radius: 12px;
       }
-      .mobile-nav {
+      .study-nav {
         display: flex;
         padding: 0 var(--gutter);
         background: white;
@@ -617,18 +771,16 @@
         z-index: 2;
         border-bottom: 1px solid var(--line);
       }
-      .mobile-nav button {
+      .study-nav button {
         flex: 1;
-        border: none;
-        background: none;
         font-size: 16px;
         font-weight: 600;
         color: var(--muted);
         position: relative;
         min-height: 46px;
       }
-      .mobile-nav [aria-pressed="true"] { color: var(--blue); }
-      .mobile-nav [aria-pressed="true"]::after {
+      .study-nav [aria-pressed="true"] { color: var(--blue); }
+      .study-nav [aria-pressed="true"]::after {
         content: "";
         position: absolute;
         background: currentColor;
@@ -683,75 +835,10 @@
       #voice { color: var(--blue); padding: 0 4px; }
       .speak-all { background: #e2ecff; color: var(--blue); padding: 0 12px; }
       .speak-all .icon { width: 16px; }
-      .word-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-      .word-card {
-        border-radius: 18px;
-        padding: 18px 18px 0;
-        box-shadow: 0 3px 10px #192f5508;
-      }
-      .word-head { border: none; padding: 0; align-items: center; margin-bottom: 4px; }
-      .word-title { font-size: 28px; letter-spacing: -0.5px; }
-      .word-title.long { font-size: clamp(21px, 6.6vw, 28px); }
-      .voice-button, .inline-voice-button {
-        width: 46px;
-        height: 46px;
-        flex-basis: 46px;
-        background: #edf3ff;
-        border: none;
-        border-radius: 50%;
-      }
-      .voice-button .icon { width: 24px; height: 24px; }
-      .voice-button:active, .inline-voice-button:active { background: #c8ddff; }
-      .pronunciation { color: var(--muted); font-size: 15px; line-height: 1.55; }
-      .meaning { margin: 14px 0 5px; font-size: 18px; font-weight: 600; line-height: 1.55; }
-      .part, .source-date { color: var(--muted); font-size: 14px; line-height: 1.55; }
-      .example {
-        margin: 16px 0;
-        padding-left: 12px;
-        border-left: 3px solid #aac6ff;
-        line-height: 1.55;
-        font-size: 17px;
-      }
-      .word-card details { border-top: 1px solid var(--line); margin-top: 14px; }
-      .word-card summary {
-        min-height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        color: var(--blue);
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 600;
-      }
-      summary::-webkit-details-marker { display: none; }
-      details[open] summary .icon { transform: rotate(180deg); }
-      details[open] .expand, details:not([open]) .collapse { display: none; }
-      .field { margin: 0 0 14px; line-height: 1.75; }
-      .sub-list { margin-left: 16px; }
-      .sub-list li { margin: 6px 0; }
       .review-toolbar { font-size: 14px; margin-bottom: 12px; padding: 6px 12px; }
       .review-toolbar p { display: none; }
       .srs-stats { margin: 0; }
       .review-refresh { color: var(--blue); background: #edf3ff; padding: 0 10px; }
-      .srs-card { padding: 0; }
-      .srs-prompt { padding: 32px 16px; border: none; }
-      #showAnswer { min-height: 48px; width: 100%; color: white; background: var(--blue); }
-      .srs-card:has(.srs-answer:not([hidden])) .srs-prompt { padding: 0; }
-      .srs-card:has(.srs-answer:not([hidden])) .srs-prompt > h3 { display: none; }
-      .srs-answer { margin: 0; }
-      .srs-answer .word-card { box-shadow: none; border: none; }
-      .srs-ratings {
-        position: sticky;
-        bottom: 0;
-        background: white;
-        gap: 5px;
-        padding: 10px 6px calc(10px + env(safe-area-inset-bottom));
-        margin: 0;
-        border-top: 1px solid var(--line);
-        border-radius: 0 0 18px 18px;
-      }
-      .srs-rating { font-size: 15px; min-height: 56px; }
     }
     @media (max-width: 359px) {
       .mobile-date small { display: none; }
@@ -768,6 +855,10 @@
     <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
     <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="review" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 4v8l9 9 9-9-9-9H4a1 1 0 0 0-1 1Z"/><circle cx="8" cy="8" r="1"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="volume" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4v16l14-8z"/></symbol>
@@ -777,35 +868,33 @@
     <aside class="sidebar">
       <div class="brand">
         <svg class="icon" aria-hidden="true"><use href="#book"/></svg>
-        <div><h1>英语学习</h1><span id="mobileStats"></span></div>
+        <div><h1>英语学习</h1><span id="libraryStats"></span></div>
         <div class="status" id="status" role="status">读取中</div>
       </div>
 
       <div class="search-box">
         <svg class="icon" aria-hidden="true"><use href="#magnify"/></svg>
+        <kbd aria-hidden="true">/</kbd>
         <input class="search" id="search" type="search" enterkeyhint="search" aria-label="搜索单词、中文、例句" placeholder="搜索单词、中文、例句">
       </div>
 
-      <div class="stats">
-        <div class="stat">
-          <strong id="wordCount">0</strong>
-          <span>单词</span>
-        </div>
-        <div class="stat">
-          <strong id="dateCount">0</strong>
-          <span>学习日</span>
-        </div>
-      </div>
+      <nav class="study-nav" aria-label="学习模式">
+        <button type="button" data-view="words"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>单词</button>
+        <button type="button" data-view="review"><svg class="icon" aria-hidden="true"><use href="#review"/></svg>回顾<small id="dueCount" title="今日到期"></small></button>
+        <button type="button" data-view="adverbs"><svg class="icon" aria-hidden="true"><use href="#tag"/></svg>副词<small id="adverbCount"></small></button>
+      </nav>
 
       <div class="nav-title">学习日期</div>
       <div class="date-list" id="dateList"></div>
+      <div class="tools">
+        <button class="reload" id="exportReview" type="button" aria-label="导出回顾记录" title="导出回顾记录">
+          <svg class="icon" aria-hidden="true"><use href="#download"/></svg><span>导出回顾记录</span>
+        </button>
+        <button class="reload" id="reload" type="button" aria-label="刷新" title="刷新">
+          <svg class="icon" aria-hidden="true"><use href="#refresh"/></svg><span>刷新</span>
+        </button>
+      </div>
     </aside>
-
-    <nav class="mobile-nav" aria-label="学习模式">
-      <button type="button" data-view="words">单词</button>
-      <button type="button" data-view="review">回顾</button>
-      <button type="button" data-view="adverbs">副词</button>
-    </nav>
 
     <main class="main">
       <div class="toolbar">
@@ -816,19 +905,20 @@
           <select id="datePicker" aria-label="选择学习日期"></select>
         </label>
         <div class="heading">
-          <h2 id="currentDate">学习记录</h2>
+          <div class="title-line">
+            <h2 id="currentDate">学习记录</h2>
+            <div class="day-controls" hidden>
+              <button type="button" id="older" aria-label="上一个学习日" title="上一个学习日（←）"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
+              <button type="button" id="newer" aria-label="下一个学习日" title="下一个学习日（→）"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
+            </div>
+          </div>
           <p id="summary">自动读取 英语学习.md</p>
         </div>
         <div class="actions">
-          <button class="reload" id="exportReview" type="button" aria-label="导出回顾记录" title="导出回顾记录">
-            <svg class="icon" aria-hidden="true"><use href="#download"/></svg><span>导出回顾记录</span>
-          </button>
+          <button class="expand-all" id="expandAll" type="button" hidden>全部展开</button>
           <button class="speed" id="voice" type="button" title="切换美式英语声线">女声</button>
           <button class="speed" id="speed" type="button" aria-label="切换语速，当前 1 倍">1×</button>
           <button class="speak-all" id="speakAll" type="button">连读</button>
-          <button class="reload" id="reload" type="button" aria-label="刷新" title="刷新">
-            <svg class="icon" aria-hidden="true"><use href="#refresh"/></svg><span>刷新</span>
-          </button>
         </div>
       </div>
 
@@ -851,8 +941,9 @@
     const el = {
       status: document.querySelector("#status"),
       search: document.querySelector("#search"),
-      wordCount: document.querySelector("#wordCount"),
-      dateCount: document.querySelector("#dateCount"),
+      older: document.querySelector("#older"),
+      newer: document.querySelector("#newer"),
+      expandAll: document.querySelector("#expandAll"),
       dateList: document.querySelector("#dateList"),
       datePicker: document.querySelector("#datePicker"),
       speed: document.querySelector("#speed"),
@@ -867,12 +958,6 @@
 
     const mobile = matchMedia("(max-width: 860px)");
     const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
-
-    function positionTools() {
-      const container = document.querySelector(mobile.matches ? ".brand" : ".actions");
-      container.append(el.exportReview, el.reload);
-    }
-    positionTools();
 
     function cleanSpeechText(value) {
       return value
@@ -917,7 +1002,7 @@
         : "朗读当前日期";
       el.speakAll.setAttribute("aria-pressed", String(playing));
       el.speakAll.setAttribute("aria-label", playing ? "停止朗读" : label);
-      el.speakAll.innerHTML = playing ? icon("stop") + "停止" : icon("play") + (mobile.matches ? "连读" : label);
+      el.speakAll.innerHTML = playing ? icon("stop") + "停止" : icon("play") + (mobile.matches ? "连读" : "连读单词");
     }
 
     function stopAudio() {
@@ -925,6 +1010,7 @@
       const previous = player;
       player = null;
       previous.button.setAttribute("aria-pressed", "false");
+      previous.current?.removeAttribute("data-playing");
       previous.audio.pause();
       previous.audio.removeAttribute("src");
       previous.audio.load();
@@ -983,6 +1069,12 @@
 
       function play() {
         if (player !== session) return;
+        if (button === el.speakAll && !mobile.matches) {
+          session.current?.removeAttribute("data-playing");
+          session.current = el.content.querySelectorAll(".word-head .voice-button")[index];
+          session.current?.setAttribute("data-playing", "");
+          el.speakAll.innerHTML = icon("stop") + `停止 ${index + 1}/${queue.length}`;
+        }
         const text = queue[index].toLowerCase();
         const key = button.dataset.sentence
           ? "examples/" + text.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
@@ -1077,47 +1169,33 @@
       return `<div class="field"><span class="field-name">${highlight(field.name)}：</span>${renderSpeakableValue(field)}${children}</div>`;
     }
 
-    function renderWordCard(item, fallbackIndex) {
-      const index = item.index || String(fallbackIndex);
-      if (mobile.matches) {
-        const value = name => item.fields.find(field => field.name === name)?.value || "";
-        const date = value("学习日期");
-        const pronunciation = value("读音").replace(/；(?:参考)?音标：/, "  ");
-        const examples = item.fields.filter(field => field.name === "例句")
-          .map(field => renderExample(field.value)).join("");
-        const details = item.fields.filter(field => !["学习日期", "读音", "中文意思", "词性", "例句"].includes(field.name));
-        const query = state.query.trim().toLowerCase();
-        const open = query && wordMatchesQuery({ word: "", fields: details }, query)
-          && !item.word.toLowerCase().includes(query);
-        return `
-          <article class="word-card">
-            ${date ? `<div class="source-date">${escapeHtml(date)}</div>` : ""}
-            <div class="word-head">
-              <h3 class="word-title${item.word.length > 12 ? " long" : ""}" lang="en">${highlight(item.word)}</h3>
-              <button class="voice-button" type="button" data-word="${escapeHtml(item.word)}" aria-label="朗读 ${escapeHtml(item.word)}">${icon("volume")}</button>
-            </div>
-            <div class="pronunciation">${highlight(pronunciation)}</div>
-            <div class="meaning">${highlight(value("中文意思"))}</div>
-            <div class="part">${highlight(value("词性"))}</div>
-            ${examples}
-            <details ${open ? "open" : ""}>
-              <summary><span class="expand">查看详细讲解</span><span class="collapse">收起讲解</span>${icon("down")}</summary>
-              ${details.map(renderField).join("")}
-            </details>
-          </article>
-        `;
-      }
-      const fields = item.fields.map(renderField).join("");
+    function renderWordCard(item) {
+      const value = name => item.fields.find(field => field.name === name)?.value || "";
+      const date = value("学习日期");
+      const pronunciation = value("读音").replace(/[；，](?:参考)?音标：/, "  ");
+      const examples = item.fields.filter(field => field.name === "例句")
+        .map(field => renderExample(field.value)).join("");
+      const primary = ["学习日期", "读音", "中文意思", "词性", "例句"];
+      const details = item.fields.filter(field => !primary.includes(field.name));
+      const query = state.query.trim().toLowerCase();
+      const open = query && wordMatchesQuery({ word: "", fields: details }, query)
+        && ![item.word, ...item.fields.filter(field => primary.includes(field.name)).map(field => field.value)]
+          .some(text => text.toLowerCase().includes(query));
       return `
         <article class="word-card">
+          ${date ? `<div class="source-date">${escapeHtml(date)}</div>` : ""}
           <div class="word-head">
-            <h3 class="word-title">${highlight(item.word)}</h3>
-            <button class="voice-button" type="button" data-word="${escapeHtml(item.word)}" aria-label="朗读 ${escapeHtml(item.word)}" title="朗读 ${escapeHtml(item.word)}">
-              ${icon("volume")}
-            </button>
-            <span class="word-index">#${escapeHtml(index)}</span>
+            <h3 class="word-title${item.word.length > 12 ? " long" : ""}" lang="en">${highlight(item.word)}</h3>
+            <button class="voice-button" type="button" data-word="${escapeHtml(item.word)}" aria-label="朗读 ${escapeHtml(item.word)}">${icon("volume")}</button>
           </div>
-          ${fields}
+          <div class="pronunciation">${highlight(pronunciation)}</div>
+          <div class="meaning">${highlight(value("中文意思"))}</div>
+          <div class="part">${highlight(value("词性"))}</div>
+          ${examples}
+          <details ${open ? "open" : ""}>
+            <summary><span class="expand">查看详细讲解</span><span class="collapse">收起讲解</span>${icon("down")}</summary>
+            ${details.map(renderField).join("")}
+          </details>
         </article>
       `;
     }
@@ -1388,7 +1466,14 @@
     function getGlobalSearchResults() {
       const query = state.query.trim().toLowerCase();
       if (!query) return [];
-      return getAllLearnedWords().filter(item => wordMatchesQuery(item, query));
+      function rank(item) {
+        const word = item.word.toLowerCase();
+        if (word === query) return 0;
+        if (word.startsWith(query)) return 1;
+        return word.includes(query) ? 2 : 3;
+      }
+      return getAllLearnedWords().filter(item => wordMatchesQuery(item, query))
+        .sort((a, b) => rank(a) - rank(b));
     }
 
     function getAdverbWords() {
@@ -1420,43 +1505,67 @@
       document.querySelectorAll("[data-view]").forEach(button => {
         button.setAttribute("aria-pressed", String(!state.query.trim() && button.dataset.view === state.activeView));
       });
-      const day = state.days.find(item => item.date === state.activeDate);
+      const dayIndex = state.days.findIndex(item => item.date === state.activeDate);
+      const day = state.days[dayIndex];
       el.datePicker.parentElement.hidden = !day || state.activeView !== "words" || !!state.query.trim();
       if (day) {
         el.datePicker.value = day.date;
         document.querySelector("#selectedDate").textContent = day.date;
         document.querySelector("#selectedCount").textContent = `${day.words.length} 词`;
       }
+      el.older.parentElement.hidden = el.datePicker.parentElement.hidden;
+      el.older.disabled = dayIndex === state.days.length - 1;
+      el.newer.disabled = dayIndex === 0;
       if (mobile.matches) return;
-      el.dateList.innerHTML = "";
-      const totalWords = state.days.reduce((sum, day) => sum + day.words.length, 0);
-      if (totalWords) {
-        const dueCount = getSrsStats().due;
-        const reviewButton = document.createElement("button");
-        reviewButton.type = "button";
-        reviewButton.className = `date-button${state.activeView === "review" ? " active" : ""}`;
-        reviewButton.innerHTML = `<span>回顾模块</span><span>${dueCount}</span>`;
-        reviewButton.addEventListener("click", () => selectView("review"));
-        el.dateList.appendChild(reviewButton);
-      }
 
-      const adverbWords = getAdverbWords();
-      const adverbButton = document.createElement("button");
-      adverbButton.type = "button";
-      adverbButton.className = `date-button${state.activeView === "adverbs" ? " active" : ""}`;
-      adverbButton.innerHTML = `<span>副词模块</span><span>${adverbWords.length}</span>`;
-      adverbButton.addEventListener("click", () => selectView("adverbs"));
-      el.dateList.appendChild(adverbButton);
-
-      for (const day of state.days) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `date-button${state.activeView === "words" && day.date === state.activeDate ? " active" : ""}`;
-        button.innerHTML = `<span>${escapeHtml(day.date)}</span><span>${day.words.length}</span>`;
-        button.addEventListener("click", () => selectView("words", day.date));
-        el.dateList.appendChild(button);
-      }
+      document.querySelector("#dueCount").textContent = getSrsStats().due;
+      document.querySelector("#adverbCount").textContent = getAdverbWords().length;
+      const active = el.datePicker.parentElement.hidden ? -1 : dayIndex;
+      Array.from(el.dateList.children).forEach((button, index) => {
+        button.setAttribute("aria-pressed", String(index === active));
+      });
+      el.dateList.children[active]?.scrollIntoView({block: "nearest"});
     }
+
+    function moveDay(offset) {
+      const index = state.days.findIndex(day => day.date === state.activeDate);
+      const day = state.days[index + offset];
+      if (day && !el.older.parentElement.hidden) selectView("words", day.date);
+    }
+
+    el.older.addEventListener("click", () => moveDay(1));
+    el.newer.addEventListener("click", () => moveDay(-1));
+    document.addEventListener("keydown", event => {
+      if (mobile.matches || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.defaultPrevented) return;
+      if (event.target.matches("input, select, textarea, [contenteditable]")) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        el.search.focus();
+        el.search.select();
+      }
+      if (event.key === "ArrowLeft") moveDay(1);
+      if (event.key === "ArrowRight") moveDay(-1);
+      if (state.activeView !== "review" || state.query.trim() || event.repeat) return;
+      if (event.key === " " && !state.reviewAnswerShown && !event.target.matches("button, summary")) {
+        event.preventDefault();
+        document.querySelector("#showAnswer")?.click();
+      }
+      if (state.reviewAnswerShown && /^[1-4]$/.test(event.key)) {
+        el.content.querySelectorAll(".srs-rating")[Number(event.key) - 1]?.click();
+      }
+    });
+
+    function updateExpansion() {
+      el.expandAll.hidden = !!el.content.querySelector(".srs-card") || !el.content.querySelector("details");
+      el.expandAll.textContent = el.content.querySelector("details:not([open])") ? "全部展开" : "全部收起";
+    }
+
+    el.content.addEventListener("toggle", updateExpansion, true);
+    el.expandAll.addEventListener("click", () => {
+      const expand = !!el.content.querySelector("details:not([open])");
+      el.content.querySelectorAll("details").forEach(detail => { detail.open = expand; });
+      updateExpansion();
+    });
 
     function getActiveReviewDay() {
       const activeDay = state.days.find(day => day.date === state.activeDate);
@@ -1481,8 +1590,9 @@
         return renderReviewContent();
       }
       const stats = getSrsStats();
+      document.querySelector("#dueCount").textContent = stats.due;
       const record = readSrs()[srsKey(current)] || { interval: 0, reviews: 0 };
-      const answer = renderWordCard(current, state.reviewIndex + 1);
+      const answer = renderWordCard(current);
 
       el.currentDate.textContent = "回顾模块";
       el.summary.textContent = `今日到期 ${stats.due} 个 · 已学习 ${stats.learned} / ${stats.total} 个 · 当前间隔 ${record.interval || 0} 天`;
@@ -1499,14 +1609,14 @@
           <article class="word-card srs-card">
             <div class="srs-prompt">
               <h3 class="word-title">${highlight(current.word)}</h3>
-              <button class="srs-show" id="showAnswer" type="button" ${state.reviewAnswerShown ? "hidden" : ""}>显示答案</button>
+              <button class="srs-show" id="showAnswer" type="button" ${state.reviewAnswerShown ? "hidden" : ""}>显示答案<kbd aria-hidden="true">空格</kbd></button>
               <div class="srs-answer" id="srsAnswer" ${state.reviewAnswerShown ? "" : "hidden"}>
                 ${answer}
                 <div class="srs-ratings">
-                  <button class="srs-rating again" data-rating="again" type="button">重来<br><small>今天重现</small></button>
-                  <button class="srs-rating hard" data-rating="hard" type="button">困难<br><small>短间隔</small></button>
-                  <button class="srs-rating good" data-rating="good" type="button">良好<br><small>正常增长</small></button>
-                  <button class="srs-rating easy" data-rating="easy" type="button">简单<br><small>长间隔</small></button>
+                  <button class="srs-rating again" data-rating="again" type="button">重来<kbd aria-hidden="true">1</kbd><br><small>今天重现</small></button>
+                  <button class="srs-rating hard" data-rating="hard" type="button">困难<kbd aria-hidden="true">2</kbd><br><small>短间隔</small></button>
+                  <button class="srs-rating good" data-rating="good" type="button">良好<kbd aria-hidden="true">3</kbd><br><small>正常增长</small></button>
+                  <button class="srs-rating easy" data-rating="easy" type="button">简单<kbd aria-hidden="true">4</kbd><br><small>长间隔</small></button>
                 </div>
               </div>
             </div>
@@ -1518,7 +1628,11 @@
         refreshReviewWords();
         renderReviewContent();
       });
-      document.querySelector("#showAnswer").addEventListener("click", () => {
+      const showAnswer = document.querySelector("#showAnswer");
+      if (!mobile.matches && !state.reviewAnswerShown && document.activeElement !== el.search) {
+        showAnswer.focus({ preventScroll: true });
+      }
+      showAnswer.addEventListener("click", () => {
         state.reviewAnswerShown = true;
         renderReviewContent();
       });
@@ -1530,7 +1644,7 @@
           state.reviewAnswerShown = false;
           if (state.reviewIndex >= state.reviewWords.length) refreshReviewWords();
           renderReviewContent();
-          if (mobile.matches) window.scrollTo(0, 0);
+          window.scrollTo(0, 0);
         });
       });
       bindVoiceButtons();
@@ -1556,10 +1670,14 @@
         function showMore() {
           const page = results.slice(shown, shown + 12);
           const batch = document.createElement("template");
-          batch.innerHTML = page.map((item, index) => renderWordCard(item, shown + index + 1)).join("");
+          batch.innerHTML = page.map(renderWordCard).join("");
+          if (shown && !grid.querySelector("details:not([open])")) {
+            batch.content.querySelectorAll("details").forEach(detail => { detail.open = true; });
+          }
           bindVoiceButtons(batch.content);
           grid.append(batch.content);
           shown += page.length;
+          updateExpansion();
           if (shown >= results.length) more.remove();
         }
         more.addEventListener("click", showMore);
@@ -1577,7 +1695,7 @@
         el.currentDate.textContent = "副词模块";
         el.summary.textContent = `已学习 ${words.length} 个副词`;
         el.content.innerHTML = words.length
-          ? `<section class="word-grid">${words.map((item, index) => renderWordCard({ ...item, index: String(index + 1) }, index + 1)).join("")}</section>`
+          ? `<section class="word-grid">${words.map(renderWordCard).join("")}</section>`
           : '<div class="empty">还没有学习过副词。</div>';
         bindVoiceButtons();
         return;
@@ -1599,7 +1717,7 @@
       }
 
       const topic = day.topic ? `<p class="topic">${highlight(day.topic)}</p>` : "";
-      const cards = day.words.map((item, index) => renderWordCard(item, index + 1)).join("");
+      const cards = day.words.map(renderWordCard).join("");
 
       el.content.innerHTML = `${topic}<section class="word-grid">${cards}</section>`;
       bindVoiceButtons();
@@ -1607,12 +1725,11 @@
 
     function render() {
       const totalWords = state.days.reduce((sum, day) => sum + day.words.length, 0);
-      el.wordCount.textContent = totalWords;
-      el.dateCount.textContent = state.days.length;
-      document.querySelector("#mobileStats").textContent = `${totalWords} 个单词 · ${state.days.length} 个学习日`;
+      document.querySelector("#libraryStats").textContent = `${totalWords} 个单词 · ${state.days.length} 个学习日`;
       updatePlayButton();
       renderDates();
       renderContent();
+      updateExpansion();
     }
 
     async function loadMarkdown() {
@@ -1626,6 +1743,14 @@
         await loadReviewProgress();
         state.reviewWords = [];
         if (!state.days.some(day => day.date === state.activeDate)) state.activeDate = state.days[0]?.date || "";
+        el.dateList.replaceChildren(...state.days.map(day => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "date-button";
+          button.innerHTML = `${icon("calendar")}${escapeHtml(day.date)}<small>${day.words.length} 词</small>`;
+          button.addEventListener("click", () => selectView("words", day.date));
+          return button;
+        }));
         el.datePicker.replaceChildren(...state.days.map(day => new Option(`${day.date} · ${day.words.length} 词`, day.date)));
         setStatus();
         render();
@@ -1644,6 +1769,7 @@
       stopAudio();
       state.query = event.target.value;
       render();
+      if (!mobile.matches) window.scrollTo(0, 0);
     });
 
     el.search.addEventListener("keydown", event => {
@@ -1651,7 +1777,6 @@
     });
     mobile.addEventListener("change", () => {
       stopAudio();
-      positionTools();
       render();
     });
     window.addEventListener("pagehide", stopAudio);
