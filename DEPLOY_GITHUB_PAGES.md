@@ -43,10 +43,11 @@ Folder: /root
 
 ## 4. 每天更新单词后同步
 
-以后每天我帮你更新 `英语学习.md` 后，你运行：
+按 README 更新 `learning.sqlite3` 并生成音频后，在项目目录运行以下命令。请将个人复习备份留在仓库外。
 
 ```powershell
-git add 英语学习.md
+python tools/vocab_guard.py check
+git add -- learning.sqlite3 audio/
 git commit -m "Add words for YYYY-MM-DD"
 git push
 ```

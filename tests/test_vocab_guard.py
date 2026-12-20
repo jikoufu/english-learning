@@ -1,13 +1,24 @@
+import sqlite3
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 import vocab_guard
+import library
 
 
 def entry(word, body):
-    return {"date": "2026-08-20", "word": word, "lines": [f"### {word}\n", *[x + "\n" for x in body.splitlines()]]}
+    fields = []
+    for line in body.splitlines():
+        name, value = line.strip().removeprefix("- ").split("：", 1)
+        translation = None
+        if name == "例句":
+            english, translation = value.split(". ", 1)
+            value = english + "."
+        fields.append({"depth": (len(line) - len(line.lstrip())) // 2, "name": name,
+                       "value": value, "translation": translation})
+    return {"date": "2026-08-20", "word": word, "fields": fields}
 
 
 LEGAL = """- 中文意思：测试
@@ -63,7 +74,7 @@ class VocabGuardTests(unittest.TestCase):
         self.assertTrue(vocab_guard.baseline_update_allowed(old, []))
 
     def test_verb_form_requires_every_field(self):
-        body = LEGAL.replace("词性：名词 noun；动词 verb", "词性：动词 verb").replace("不同词性意思：名词：测试；动词：测试", "")
+        body = LEGAL.replace("词性：名词 noun；动词 verb", "词性：动词 verb").replace("- 不同词性意思：名词：测试；动词：测试\n", "")
         body += "- 当前形式：made 的过去式\n"
         errors = {v["rule_id"] for v in vocab_guard.check_entry(entry("made", body))}
         self.assertIn("verb_form_base", errors)
@@ -71,11 +82,11 @@ class VocabGuardTests(unittest.TestCase):
         self.assertIn("verb_form_passive", errors)
 
     def test_noun_plural_is_not_verb_form(self):
-        body = LEGAL.replace("词性：名词 noun；动词 verb", "词性：名词 noun").replace("不同词性意思：名词：测试；动词：测试", "")
+        body = LEGAL.replace("词性：名词 noun；动词 verb", "词性：名词 noun").replace("- 不同词性意思：名词：测试；动词：测试\n", "")
         self.assertFalse(any(v["rule_id"].startswith("verb_form_") for v in vocab_guard.check_entry(entry("tests", body))))
 
     def test_noun_plural_with_current_form_is_not_verb_form(self):
-        body = LEGAL.replace("词性：名词 noun；动词 verb", "词性：名词 noun").replace("不同词性意思：名词：测试；动词：测试", "")
+        body = LEGAL.replace("词性：名词 noun；动词 verb", "词性：名词 noun").replace("- 不同词性意思：名词：测试；动词：测试\n", "")
         body += "- 当前形式：test 的复数形式\n- 单数形式：test\n"
         self.assertFalse(any(v["rule_id"].startswith("verb_form_") for v in vocab_guard.check_entry(entry("tests", body))))
 
@@ -110,10 +121,52 @@ class VocabGuardTests(unittest.TestCase):
         body = CORE_VERB.replace("  - 读音：TEST；音标：/test/", "  - 读音：TEST")
         self.assertTrue(any(v["rule_id"] == "core_pronunciation_ipa" for v in vocab_guard.check_entry(entry("testing", body))))
 
-    def test_date_ends_previous_entry(self):
-        entries = list(vocab_guard.parse_entries("## 2026-08-19\n### old\n- x\n## 2026-08-20\n### new\n- y\n"))
-        self.assertEqual([e["date"] for e in entries], ["2026-08-19", "2026-08-20"])
-        self.assertNotIn("- y", "".join(entries[0]["lines"]))
+    def test_dates_keep_independent_entries(self):
+        db = self.library_copy()
+        item = entry("test", LEGAL)
+        library.append_entries(db, "2030-01-01", [item])
+        library.append_entries(db, "2030-01-02", [item])
+        library.append_entries(db, "2030-01-02", [entry("sample", LEGAL)])
+        self.assertEqual(list(db.execute(
+            "SELECT study_date, position, word FROM entries WHERE study_date >= '2030-01-01' ORDER BY study_date,position"
+        )), [("2030-01-01", 1, "test"), ("2030-01-02", 1, "test"), ("2030-01-02", 2, "sample")])
+
+    def library_copy(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        source = library.connect()
+        self.addCleanup(source.close)
+        source.backup(db)
+        db.execute("PRAGMA foreign_keys=ON")
+        return db
+
+    def test_invalid_batch_rolls_back_entire_day(self):
+        db = self.library_copy()
+        item = entry("sample", LEGAL)
+        item["fields"].pop()
+        with self.assertRaises(ValueError):
+            library.append_entries(db, "2030-01-04", [entry("test", LEGAL), item])
+        self.assertIsNone(db.execute("SELECT 1 FROM study_days WHERE study_date='2030-01-04'").fetchone())
+
+    def test_example_requires_translation(self):
+        db = self.library_copy()
+        item = entry("sample", LEGAL)
+        item["fields"][-2]["translation"] = None
+        with self.assertRaises(sqlite3.IntegrityError):
+            library.append_entries(db, "2030-01-05", [item])
+
+    def test_library_preserves_repeated_examples(self):
+        db = self.library_copy()
+        release = next(e for e in library.entries(db) if e["word"] == "release" and e["date"] == "2026-12-20")
+        examples = [f for f in release["fields"] if f["name"] == "例句"]
+        self.assertEqual([f["value"] for f in examples],
+                         ["We release a new version every month.", "The latest release fixes several bugs."])
+        self.assertTrue(all(f["translation"] for f in examples))
+
+    def test_invalid_field_depth_fails(self):
+        item = entry("test", LEGAL)
+        item["fields"][-1]["depth"] = 2
+        self.assertIn("depth", {e["rule_id"] for e in vocab_guard.check_entry(item)})
 
     def test_nested_meaning_does_not_satisfy_outer_field(self):
         body = LEGAL.replace("- 中文意思：测试\n", "  - 中文意思：内部测试\n")

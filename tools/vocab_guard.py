@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Machine checks for the structured vocabulary Markdown file."""
+"""Validate structured vocabulary records and protect the historical baseline."""
 from __future__ import annotations
 
 import argparse
@@ -8,13 +8,13 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
+from contextlib import closing
+if __package__:
+    from .library import ROOT, VOCAB, REVIEWS, connect, entries
+else:
+    from library import ROOT, VOCAB, REVIEWS, connect, entries
 
-ROOT = Path(__file__).resolve().parents[1]
-VOCAB = ROOT / "英语学习.md"
 BASELINE = ROOT / ".vocab-baseline.json"
-DATE_RE = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})\s*$")
-ENTRY_RE = re.compile(r"^###\s+(?:\d+[.)]\s*)?(.+?)\s*$")
 IPA_RE = re.compile(r"音标\s*[:：].*?/[^\n]+/")
 
 REQUIRED = {
@@ -37,30 +37,8 @@ CORE_REQUIRED = {
 }
 
 
-def parse_entries(text: str):
-    date = None
-    current = None
-    for line in text.splitlines(keepends=True):
-        m = DATE_RE.match(line.rstrip("\r\n"))
-        if m:
-            if current:
-                yield current
-                current = None
-            date = m.group(1)
-            continue
-        m = ENTRY_RE.match(line.rstrip("\r\n"))
-        if m:
-            if current:
-                yield current
-            current = {"date": date or "unknown", "word": m.group(1).strip(), "lines": [line]}
-        elif current:
-            current["lines"].append(line)
-    if current:
-        yield current
-
-
 def violation(entry, rule_id, detail):
-    content = "".join(entry["lines"])
+    content = json.dumps(entry["fields"], ensure_ascii=False, sort_keys=True)
     return {
         "rule_id": rule_id,
         "date": entry["date"],
@@ -70,82 +48,81 @@ def violation(entry, rule_id, detail):
     }
 
 
-def top_level_fields(body: str):
-    """Return top-level Markdown fields with their indented child lines."""
-    fields = []
-    current = None
-    for line in body.splitlines():
-        match = re.match(r"^-\s*([^：:]+)\s*[:：]\s*(.*)$", line)
-        if match:
-            current = {"name": match.group(1).strip(), "value": match.group(2), "children": []}
-            fields.append(current)
-        elif current and re.match(r"^\s{2,}-\s+", line):
-            current["children"].append(line)
-    return fields
-
-
 def check_entry(entry):
-    body = "".join(entry["lines"])
     result = []
+    fields = entry["fields"]
+    groups = []
+    previous_depth = -1
+    for field in fields:
+        depth = field["depth"]
+        if depth > previous_depth + 1 or depth not in (0, 1, 2):
+            result.append(violation(entry, "depth", "子字段缺少上级字段"))
+        previous_depth = depth
+        if depth == 0:
+            groups.append((field, []))
+        elif groups:
+            groups[-1][1].append(field)
+        if field["name"].endswith("例句"):
+            if not field.get("translation") or re.search(r"[\u3400-\u9fff]", field["value"]):
+                result.append(violation(entry, "example_translation", "例句英文和译文必须分列"))
+    top = {field["name"]: field["value"] for field, _ in groups}
     for rule_id, label in REQUIRED.items():
-        if not re.search(rf"^-\s*{re.escape(label)}\s*[:：]", body, re.M):
+        if not top.get(label, "").strip():
             result.append(violation(entry, f"required_{rule_id}", f"缺少字段：{label}"))
-    pronunciation = re.search(r"^-\s*读音\s*[:：](.+)$", body, re.M)
-    if pronunciation and not IPA_RE.search("- 读音：" + pronunciation.group(1)):
+    if "读音" in top and not IPA_RE.search(top["读音"]):
         result.append(violation(entry, "pronunciation_ipa", "读音字段必须包含 IPA 音标"))
-    pos = re.search(r"^-\s*词性\s*[:：](.+)$", body, re.M)
-    if pos and ("；" in pos.group(1) or ";" in pos.group(1)) and not re.search(r"^-\s*不同词性意思\s*[:：]", body, re.M):
+    pos = top.get("词性", "")
+    if re.search("[；;]", pos) and "不同词性意思" not in top:
         result.append(violation(entry, "polysemy_meanings", "多词性必须分别说明不同词性意思"))
-    word = re.sub(r"^\d+[.)]\s*", "", entry["word"]).strip().lower()
-    pos_is_verb = bool(re.search(
-        r"^-\s*词性\s*[:：].*(?:\bverb\b|动词(?:\s|；|;|，|,|$)|\bgerund\b|动名词|past tense|past participle)",
-        body,
-        re.M | re.I,
-    ))
-    explicit_form = bool(re.search(r"过去式|过去分词|第三人称单数|ing 形式|变化形式|当前形式", body, re.I))
+    word = entry["word"].strip().lower()
+    body = "\n".join(f"{f['name']}：{f['value']}" for f in fields)
+    pos_is_verb = re.search(
+        r"\bverb\b|动词(?:\s|；|;|，|,|$)|\bgerund\b|动名词|past tense|past participle", pos, re.I)
+    explicit_form = re.search(r"过去式|过去分词|第三人称单数|ing 形式|变化形式|当前形式", body, re.I)
     if pos_is_verb and (re.search(r"(?:s|es|ies|ed|ing)$", word) or explicit_form):
-        form_fields = {
-            "current": "当前形式",
-            "base": "动词原形",
-            "paradigm": "动词变化",
-            "passive": "被动常用形式",
-        }
+        form_fields = {"current": "当前形式", "base": "动词原形",
+                       "paradigm": "动词变化", "passive": "被动常用形式"}
         for field_id, label in form_fields.items():
             if not re.search(re.escape(label), body):
                 result.append(violation(entry, f"verb_form_{field_id}", f"动词变化形式缺少字段：{label}"))
-    for field in top_level_fields(body):
+    for field, children in groups:
         if field["name"] not in {"核心动词", "核心形容词", "核心词"}:
             continue
-        children = "\n".join(field["children"])
-        missing = [
-            label
-            for label in CORE_REQUIRED.values()
-            if not re.search(rf"^\s{{2,}}-\s*{re.escape(label)}\s*[:：]", children, re.M)
-        ]
-        if field["name"] == "核心动词" and not re.search(r"^\s{2,}-\s*动词变化\s*[:：]", children, re.M):
+        nested = {c["name"]: c["value"] for c in children if c["depth"] == 1}
+        missing = [label for label in CORE_REQUIRED.values() if not nested.get(label)]
+        if field["name"] == "核心动词" and not nested.get("动词变化"):
             missing.append("动词变化")
         if missing:
-            result.append(violation(
-                entry,
-                "core_details",
-                f"{field['name']} {field['value']} 缺少子字段：{'、'.join(missing)}",
-            ))
-        pronunciation = re.search(r"^\s{2,}-\s*读音\s*[:：](.+)$", children, re.M)
-        if pronunciation and not IPA_RE.search("- 读音：" + pronunciation.group(1)):
+            result.append(violation(entry, "core_details",
+                f"{field['name']} {field['value']} 缺少子字段：{'、'.join(missing)}"))
+        if "读音" in nested and not IPA_RE.search(nested["读音"]):
             result.append(violation(entry, "core_pronunciation_ipa", f"{field['name']}的读音必须包含 IPA 音标"))
-    if "后缀" in body:
-        for line in body.splitlines():
-            no_suffix = re.search(r"没有|无|不含|不可可靠拆分|不建议硬拆|无法可靠拆分", line)
-            if "后缀" in line and not no_suffix and not re.search(r"名词|形容词|动词|副词|表示|功能|作用|含义|意思", line):
-                result.append(violation(entry, "suffix_function", "后缀说明必须包含词性功能和大致含义"))
-                break
+    for line in body.splitlines():
+        no_suffix = re.search(r"没有|无|不含|不可可靠拆分|不建议硬拆|无法可靠拆分", line)
+        if "后缀" in line and not no_suffix and not re.search(r"名词|形容词|动词|副词|表示|功能|作用|含义|意思", line):
+            result.append(violation(entry, "suffix_function", "后缀说明必须包含词性功能和大致含义"))
+            break
     if not re.search(r"核心(?:动词|形容词|词)(?:说明)?\s*[:：]|这是(?:基础词|基础动词|复合词)", body):
         result.append(violation(entry, "core_word_marker", "必须明确核心词，或说明是基础词、基础动词、复合词"))
     return result
 
 
-def all_violations():
-    return [v for e in parse_entries(VOCAB.read_text(encoding="utf-8")) for v in check_entry(e)]
+def check_database(db):
+    if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok" or db.execute("PRAGMA foreign_key_check").fetchone():
+        raise ValueError("SQLite integrity check failed")
+
+
+def all_violations(db=None):
+    if db is None:
+        with closing(connect(REVIEWS)) as reviews:
+            check_database(reviews)
+            reviews.execute("SELECT word,interval,due,reviews,streak,last,updated_at FROM review_progress")
+        with closing(connect()) as library:
+            return all_violations(library)
+    check_database(db)
+    if not db.execute("SELECT 1 FROM entries LIMIT 1").fetchone():
+        raise ValueError("Empty vocabulary database")
+    return [v for e in entries(db) for v in check_entry(e)]
 
 
 def key(v):

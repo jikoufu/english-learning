@@ -4,3 +4,6 @@ __pycache__/
 server.out.log
 server.err.log
 .idea/
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm

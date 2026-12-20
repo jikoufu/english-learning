@@ -13,9 +13,12 @@ import numpy as np
 import onnxruntime as ort
 from kokoro_onnx import Kokoro
 
-ROOT = Path(__file__).resolve().parents[1]
-WORD = re.compile(r"^(?:### (?:\d+\.\s*)?|- (?:核心动词|核心形容词|核心词|动词原形|单数形式)：)(.+)$", re.M)
-EXAMPLE = re.compile(r"^ *- [^：:\n]*例句[：:][ \t]*(.+)$", re.M)
+from contextlib import closing
+if __package__:
+    from .library import ROOT, connect, entries
+else:
+    from library import ROOT, connect, entries
+
 # Technical names, letter-by-letter abbreviations and verb stress in this vocabulary.
 PHONEMES = {
     "asc": "ˈeɪ ˈɛs sˈiː",
@@ -60,14 +63,6 @@ def synthesize(kokoro, word, voice, male):
                          speed=0.93 if male else 0.88, lang="en-us", is_phonemes=word in PHONEMES)
 
 
-def example_text(value):
-    # The translation can itself start with English, e.g. "Java 是…".
-    match = re.match(r"^(.+?[.!?](?=\s|$)|`[^`]+`)", value)
-    if not match or re.search(r"[\u3400-\u9fff]", match[1]):
-        return ""
-    return match[1].replace("`", "").strip()
-
-
 def spoken_sentence(text):
     # Keep the displayed sentence unchanged, even when the voice needs a cue.
     text = text.replace("COUNT(*)", "count star").replace(" > ", " greater than ")
@@ -80,18 +75,23 @@ def spoken_sentence(text):
     return text
 
 
-def clips(markdown):
-    words = {" ".join(re.sub(r"[^\w\s-]", " ", w, flags=re.ASCII).lower().split())
-             for w in WORD.findall(markdown)}
-    items = {word: word for word in words if word}
-    for value in EXAMPLE.findall(markdown):
-        sentence = example_text(value)
-        if not sentence:
-            continue
-        slug = re.sub("[^a-z0-9]+", "-", sentence.lower()).strip("-")
-        key = f"examples/{slug}"
-        if items.setdefault(key, sentence) != sentence:
-            raise ValueError(f"Conflicting sentence filenames for {key}")
+def clips(db):
+    items = {}
+    for entry in entries(db):
+        words = [entry["word"]]
+        for field in entry["fields"]:
+            if field["depth"] == 0 and field["name"] in {"核心动词", "核心形容词", "核心词", "动词原形", "单数形式"}:
+                words.append(field["value"])
+            if field["translation"] is not None:
+                sentence = field["value"].replace("`", "").strip()
+                slug = re.sub("[^a-z0-9]+", "-", sentence.lower()).strip("-")
+                key = f"examples/{slug}"
+                if items.setdefault(key, sentence) != sentence:
+                    raise ValueError(f"Conflicting sentence filenames for {key}")
+        for word in words:
+            key = " ".join(re.sub(r"[^\w\s-]", " ", word, flags=re.ASCII).lower().split())
+            if key:
+                items[key] = key
     return items
 
 
@@ -116,7 +116,8 @@ def generate(models, missing):
 
 
 def pending(root=ROOT):
-    items = clips((root / "英语学习.md").read_text(encoding="utf-8"))
+    with closing(connect(root / "learning.sqlite3")) as db:
+        items = clips(db)
     jobs = []
     for key, text in items.items():
         for folder in ("female", "male"):

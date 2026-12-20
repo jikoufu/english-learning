@@ -583,7 +583,7 @@
         border-top: 1px solid var(--line);
         padding: 12px 0;
       }
-      .tools .reload { font-size: 14px; gap: 8px; }
+      .tools .reload { font-size: 14px; gap: 6px; padding: 0 10px; }
       .tools .icon { width: 18px; }
       #reload span { display: none; }
       .main {
@@ -724,7 +724,7 @@
       }
       .brand {
         background: white;
-        padding: 12px calc(var(--gutter) + 90px) 10px var(--gutter);
+        padding: 12px calc(var(--gutter) + 132px) 10px var(--gutter);
         margin: 0;
         justify-content: flex-start;
         gap: 10px;
@@ -750,6 +750,7 @@
         color: var(--muted);
       }
       #exportReview { right: calc(var(--gutter) + 44px); }
+      #importReview { right: calc(var(--gutter) + 88px); }
       .reload .icon { display: inline-block; }
       .search-box { padding: 0 var(--gutter) 6px; background: white; }
       .search-box .icon { left: calc(var(--gutter) + 12px); }
@@ -841,7 +842,7 @@
       .review-refresh { color: var(--blue); background: #edf3ff; padding: 0 10px; }
     }
     @media (max-width: 359px) {
-      .mobile-date small { display: none; }
+      .mobile-date small, .brand > .icon { display: none; }
       .heading { flex-basis: 108px; }
       .speak-all { padding: 0 9px; }
       .word-card:not(.srs-card) { padding: 14px 14px 0; }
@@ -853,6 +854,7 @@
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></symbol>
     <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
     <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/></symbol>
     <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
@@ -887,8 +889,12 @@
       <div class="nav-title">学习日期</div>
       <div class="date-list" id="dateList"></div>
       <div class="tools">
-        <button class="reload" id="exportReview" type="button" aria-label="导出回顾记录" title="导出回顾记录">
-          <svg class="icon" aria-hidden="true"><use href="#download"/></svg><span>导出回顾记录</span>
+        <input type="file" id="reviewFile" accept=".sqlite3,.sqlite,.db" hidden>
+        <button class="reload" id="importReview" type="button" aria-label="导入回顾记录" title="导入 SQLite 回顾记录" disabled>
+          <svg class="icon" aria-hidden="true"><use href="#upload"/></svg><span>导入</span>
+        </button>
+        <button disabled class="reload" id="exportReview" type="button" aria-label="导出回顾记录" title="导出回顾记录">
+          <svg class="icon" aria-hidden="true"><use href="#download"/></svg><span>导出</span>
         </button>
         <button class="reload" id="reload" type="button" aria-label="刷新" title="刷新">
           <svg class="icon" aria-hidden="true"><use href="#refresh"/></svg><span>刷新</span>
@@ -912,7 +918,7 @@
               <button type="button" id="newer" aria-label="下一个学习日" title="下一个学习日（→）"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
             </div>
           </div>
-          <p id="summary">自动读取 英语学习.md</p>
+          <p id="summary">正在加载词库…</p>
         </div>
         <div class="actions">
           <button class="expand-all" id="expandAll" type="button" hidden>全部展开</button>
@@ -926,7 +932,8 @@
     </main>
   </div>
 
-  <script src="./review-progress.js"></script>
+  <script src="./vendor/sql.js/sql-wasm.js"></script>
+  <script src="./review-progress.js?v=sqlite1"></script>
   <script>
     const state = {
       days: [],
@@ -953,6 +960,8 @@
       content: document.querySelector("#content"),
       reload: document.querySelector("#reload"),
       exportReview: document.querySelector("#exportReview"),
+      importReview: document.querySelector("#importReview"),
+      reviewFile: document.querySelector("#reviewFile"),
       speakAll: document.querySelector("#speakAll")
     };
 
@@ -1133,15 +1142,10 @@
       });
     }
 
-    function renderExample(value, label = "") {
-      // Keep the boundary and filename in sync with tools/generate_audio.py.
-      const match = value.match(/^(.+?[.!?](?=\s|$)|`[^`]+`)/);
+    function renderExample(field, label = "") {
       const prefix = label ? `<span class="field-name">${highlight(label)}：</span>` : "";
-      if (!match || /[\u3400-\u9fff]/.test(match[1])) {
-        return `<div class="field">${prefix}${highlight(value)}</div>`;
-      }
-      const sentence = match[1].replaceAll("`", "").trim();
-      const translation = value.slice(match[0].length).trim();
+      const sentence = field.value.replaceAll("`", "").trim();
+      const translation = field.translation;
       return `
         <div class="example">
           <button class="inline-voice-button" type="button" data-sentence="${escapeHtml(sentence)}"
@@ -1154,19 +1158,14 @@
       `;
     }
 
-    function renderChild(child) {
-      const example = child.match(/^([^：:]*例句)[：:]\s*(.+)$/);
-      return example ? renderExample(example[2], example[1]) : highlight(child);
-    }
-
-    function renderField(field) {
+    function renderField(field, nested = false) {
       const children = field.children.length
-        ? `<ul class="sub-list">${field.children.map(child => `<li>${renderChild(child)}</li>`).join("")}</ul>`
+        ? `<ul class="sub-list">${field.children.map(child => `<li>${renderField(child, true)}</li>`).join("")}</ul>`
         : "";
-      if (field.name.endsWith("例句")) {
-        return `<div class="field">${renderExample(field.value, field.name)}${children}</div>`;
-      }
-      return `<div class="field"><span class="field-name">${highlight(field.name)}：</span>${renderSpeakableValue(field)}${children}</div>`;
+      const content = field.translation
+        ? renderExample(field, field.name)
+        : `<span class="field-name">${highlight(field.name)}：</span>${renderSpeakableValue(field)}`;
+      return nested ? content + children : `<div class="field">${content}${children}</div>`;
     }
 
     function renderWordCard(item) {
@@ -1174,12 +1173,12 @@
       const date = value("学习日期");
       const pronunciation = value("读音").replace(/[；，](?:参考)?音标：/, "  ");
       const examples = item.fields.filter(field => field.name === "例句")
-        .map(field => renderExample(field.value)).join("");
+        .map(field => renderExample(field)).join("");
       const primary = ["学习日期", "读音", "中文意思", "词性", "例句"];
       const details = item.fields.filter(field => !primary.includes(field.name));
       const query = state.query.trim().toLowerCase();
       const open = query && wordMatchesQuery({ word: "", fields: details }, query)
-        && ![item.word, ...item.fields.filter(field => primary.includes(field.name)).map(field => field.value)]
+        && ![item.word, ...item.fields.filter(field => primary.includes(field.name)).flatMap(field => [field.value, field.translation || ""])]
           .some(text => text.toLowerCase().includes(query));
       return `
         <article class="word-card">
@@ -1194,7 +1193,7 @@
           ${examples}
           <details ${open ? "open" : ""}>
             <summary><span class="expand">查看详细讲解</span><span class="collapse">收起讲解</span>${icon("down")}</summary>
-            ${details.map(renderField).join("")}
+            ${details.map(field => renderField(field)).join("")}
           </details>
         </article>
       `;
@@ -1216,37 +1215,85 @@
       });
     }
 
-    const SRS_KEY = "english-learning-srs-v1";
-    const REVIEW_FILE = "回顾记录.md";
-    const {
-      mergeReviewRecords,
-      parseReviewMarkdown,
-      serializeReviewMarkdown
-    } = window.ReviewProgress;
+    const SRS_KEY = "english-learning-reviews-sqlite-v1";
+    const REVIEW_FILE = "reviews.sqlite3";
+    const { mergeReviewRecords, openDatabase, readLibrary, readReviews, writeReviews } = window.ReviewProgress;
+    let SQL, reviewDb;
+    let recordsCache = {};
 
     function readSrs() {
-      try { return JSON.parse(localStorage.getItem(SRS_KEY) || "{}"); }
-      catch { return {}; }
+      return recordsCache;
+    }
+
+    function cachedReviews() {
+      const saved = localStorage.getItem(SRS_KEY);
+      if (!saved) return JSON.parse(localStorage.getItem("english-learning-srs-v1") || "{}");
+      const bytes = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
+      const db = openDatabase(SQL, bytes);
+      try { return readReviews(db); }
+      finally { db.close(); }
     }
 
     function saveSrs(records) {
-      localStorage.setItem(SRS_KEY, JSON.stringify(records));
+      writeReviews(reviewDb, records);
+      recordsCache = readReviews(reviewDb);
+      // Only the small review database is cached here. The library stays on the site.
+      let binary = "";
+      for (const byte of reviewDb.export()) binary += String.fromCharCode(byte);
+      try {
+        localStorage.setItem(SRS_KEY, btoa(binary));
+        return true;
+      } catch {
+        setStatus("进度仅在本页保存，请导出备份", true);
+        return false;
+      }
     }
 
-    async function loadReviewProgress() {
+    function mergeDeviceProgress() {
+      let local;
+      try { local = cachedReviews(); }
+      catch {
+        setStatus("无法读取设备进度，请检查浏览器存储", true);
+        return;
+      }
+      saveSrs(mergeReviewRecords(local, recordsCache));
+    }
+
+    window.addEventListener("storage", event => {
+      if (event.key !== SRS_KEY || !reviewDb || !event.newValue) return;
+      const merged = mergeReviewRecords(recordsCache, cachedReviews());
+      writeReviews(reviewDb, merged);
+      recordsCache = merged;
+    });
+
+    async function importReviewProgress(file) {
+      if (!file || !reviewDb) return;
       try {
-        const response = await fetch(`./${REVIEW_FILE}?ts=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) return;
-        const fileRecords = parseReviewMarkdown(await response.text());
-        saveSrs(mergeReviewRecords(readSrs(), fileRecords));
+        if (file.size > 4 * 1024 * 1024) throw new Error("Invalid backup size");
+        const db = openDatabase(SQL, new Uint8Array(await file.arrayBuffer()));
+        let imported;
+        try {
+          db.run("PRAGMA query_only=ON");
+          imported = readReviews(db);
+        } finally {
+          db.close();
+        }
+        stopAudio();
+        const saved = saveSrs(mergeReviewRecords(readSrs(), imported));
+        state.reviewWords = [];
+        render();
+        if (saved) setStatus("回顾记录已合并", true);
       } catch {
-        // The local cache remains usable when the progress file is unavailable.
+        setStatus("导入失败，请选择有效的回顾数据库", true);
+      } finally {
+        el.reviewFile.value = "";
       }
     }
 
     function exportReviewProgress() {
-      const markdown = serializeReviewMarkdown(readSrs());
-      const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+      if (!reviewDb) return;
+      reviewDb.run("INSERT OR REPLACE INTO metadata VALUES('exported_at', ?)", [new Date().toISOString()]);
+      const blob = new Blob([reviewDb.export()], { type: "application/vnd.sqlite3" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -1299,7 +1346,7 @@
         streak += 1;
         interval = Math.max(4, Math.round((old.interval || 2) * 2.5));
       }
-      records[key] = {
+      const updated = {
         interval,
         due: addDays(todayIso(), interval),
         reviews: (old.reviews || 0) + 1,
@@ -1307,7 +1354,7 @@
         last: todayIso(),
         updatedAt: new Date().toISOString()
       };
-      saveSrs(records);
+      saveSrs({ [key]: updated });
     }
 
     function refreshReviewWords() {
@@ -1326,134 +1373,12 @@
       state.reviewAnswerShown = false;
     }
 
-    function extractReviewWord(reviewItem) {
-      const backtickMatch = reviewItem.match(/`([^`]+)`/);
-      if (backtickMatch) return backtickMatch[1].trim();
-      const firstToken = reviewItem.split(/[：:\s]/)[0];
-      return firstToken ? cleanSpeechText(firstToken) : "";
-    }
-
-    function findLearnedWord(word) {
-      const normalized = cleanSpeechText(word).toLowerCase();
-      if (!normalized) return null;
-      for (const day of state.days) {
-        for (const item of day.words) {
-          if (cleanSpeechText(item.word).toLowerCase() === normalized) {
-            return item;
-          }
-        }
-      }
-      return null;
-    }
-
-    function makeReviewWord(reviewItem, index) {
-      const word = extractReviewWord(reviewItem);
-      const learnedWord = findLearnedWord(word);
-      const reviewField = {
-        name: "回顾重点",
-        value: reviewItem,
-        children: []
-      };
-
-      if (learnedWord) {
-        return {
-          ...learnedWord,
-          index: String(index),
-          fields: [reviewField, ...learnedWord.fields]
-        };
-      }
-
-      return {
-        index: String(index),
-        word: word || `review ${index}`,
-        fields: [reviewField]
-      };
-    }
-
-    function parseMarkdown(markdown) {
-      const lines = markdown.replace(/\r\n/g, "\n").split("\n");
-      const days = [];
-      let currentDay = null;
-      let currentWord = null;
-      let pendingField = null;
-      let reviewMode = false;
-
-      for (const rawLine of lines) {
-        const line = rawLine.trimEnd();
-        const dateMatch = line.match(/^##\s+(\d{4}-\d{2}-\d{2})\s*$/);
-        const wordMatch = line.match(/^###\s+(?:(\d+)\.\s*)?(.+?)\s*$/);
-        const reviewMatch = line.match(/^####\s+回顾模块\s*$/);
-        const topicMatch = line.match(/^主题：(.+?)\s*$/);
-        const fieldMatch = line.match(/^-\s*([^：:]+)[：:]\s*(.*)$/);
-        const nestedMatch = line.match(/^\s{2,}-\s+(.+)$/);
-        const reviewItemMatch = line.match(/^-\s+(.+)$/);
-
-        if (dateMatch) {
-          currentDay = { date: dateMatch[1], topic: "", words: [], review: [] };
-          days.push(currentDay);
-          currentWord = null;
-          pendingField = null;
-          reviewMode = false;
-          continue;
-        }
-
-        if (!currentDay) continue;
-
-        if (topicMatch) {
-          currentDay.topic = topicMatch[1];
-          continue;
-        }
-
-        if (reviewMatch) {
-          reviewMode = true;
-          currentWord = null;
-          pendingField = null;
-          continue;
-        }
-
-        if (reviewMode && reviewItemMatch) {
-          currentDay.review.push(reviewItemMatch[1]);
-          continue;
-        }
-
-        if (wordMatch) {
-          reviewMode = false;
-          currentWord = {
-            index: wordMatch[1] || String(currentDay.words.length + 1),
-            word: wordMatch[2],
-            fields: []
-          };
-          currentDay.words.push(currentWord);
-          pendingField = null;
-          continue;
-        }
-
-        if (!currentWord) continue;
-
-        if (fieldMatch) {
-          pendingField = {
-            name: fieldMatch[1],
-            value: fieldMatch[2],
-            children: []
-          };
-          currentWord.fields.push(pendingField);
-          continue;
-        }
-
-        if (nestedMatch && pendingField) {
-          pendingField.children.push(nestedMatch[1]);
-        }
-      }
-
-      return days.reverse();
-    }
-
     function wordMatchesQuery(item, query) {
-      const text = [
-        item.word,
-        ...item.fields.flatMap(field => [field.name, field.value, ...field.children])
-      ].join(" ").toLowerCase();
-      return text.includes(query);
+      function matches(field) {
+        return [field.name, field.value, field.translation || ""].some(value => value.toLowerCase().includes(query))
+          || field.children.some(matches);
+      }
+      return item.word.toLowerCase().includes(query) || item.fields.some(matches);
     }
 
     function dayMatches(day) {
@@ -1566,12 +1491,6 @@
       el.content.querySelectorAll("details").forEach(detail => { detail.open = expand; });
       updateExpansion();
     });
-
-    function getActiveReviewDay() {
-      const activeDay = state.days.find(day => day.date === state.activeDate);
-      if (activeDay && activeDay.review && activeDay.review.length) return activeDay;
-      return state.days.find(day => day.review && day.review.length) || null;
-    }
 
     function renderReviewContent() {
       const totalWords = state.days.reduce((sum, day) => sum + day.words.length, 0);
@@ -1732,15 +1651,36 @@
       updateExpansion();
     }
 
-    async function loadMarkdown() {
+    async function fetchDatabase(name) {
+      const response = await fetch(`./${name}`, { cache: "no-store" });
+      if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+      return new Uint8Array(await response.arrayBuffer());
+    }
+
+    async function loadLibrary() {
       stopAudio();
+      el.reload.disabled = true;
       setStatus("读取中");
       try {
-        const response = await fetch(`./英语学习.md?ts=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const markdown = await response.text();
-        state.days = parseMarkdown(markdown);
-        await loadReviewProgress();
+        const [engine, libraryBytes, reviewBytes] = await Promise.all([
+          SQL || initSqlJs({ locateFile: name => `./vendor/sql.js/${name}` }),
+          fetchDatabase("learning.sqlite3"),
+          fetchDatabase(REVIEW_FILE)
+        ]);
+        SQL = engine;
+        const db = openDatabase(SQL, libraryBytes);
+        let days;
+        try { days = readLibrary(db); }
+        finally { db.close(); }
+        const nextDb = openDatabase(SQL, reviewBytes);
+        const records = mergeReviewRecords(recordsCache, readReviews(nextDb));
+        reviewDb?.close();
+        reviewDb = nextDb;
+        recordsCache = records;
+        setStatus();
+        mergeDeviceProgress();
+        state.days = days;
+        el.importReview.disabled = el.exportReview.disabled = false;
         state.reviewWords = [];
         if (!state.days.some(day => day.date === state.activeDate)) state.activeDate = state.days[0]?.date || "";
         el.dateList.replaceChildren(...state.days.map(day => {
@@ -1752,16 +1692,16 @@
           return button;
         }));
         el.datePicker.replaceChildren(...state.days.map(day => new Option(`${day.date} · ${day.words.length} 词`, day.date)));
-        setStatus();
         render();
       } catch (error) {
+        console.error(error);
         setStatus("读取失败", true);
-        el.content.innerHTML = `
-          <div class="error">
-            无法自动读取 英语学习.md。请用本地服务器打开这个页面，例如运行：
-            <br>python -m http.server 8000
-          </div>
-        `;
+        if (!state.days.length) {
+          el.summary.textContent = "词库加载失败";
+          el.content.innerHTML = '<div class="error">无法加载 SQLite 数据库。请检查网络后点击刷新，或通过本地服务器打开页面。</div>';
+        }
+      } finally {
+        el.reload.disabled = false;
       }
     }
 
@@ -1781,7 +1721,9 @@
     });
     window.addEventListener("pagehide", stopAudio);
 
-    el.reload.addEventListener("click", loadMarkdown);
+    el.reload.addEventListener("click", loadLibrary);
+    el.importReview.addEventListener("click", () => el.reviewFile.click());
+    el.reviewFile.addEventListener("change", () => importReviewProgress(el.reviewFile.files[0]));
     el.exportReview.addEventListener("click", exportReviewProgress);
 
     el.speakAll.addEventListener("click", () => {
@@ -1806,7 +1748,7 @@
       speakWords(dayMatches(originalDay).words);
     });
 
-    loadMarkdown();
+    loadLibrary();
   </script>
 </body>
 </html>

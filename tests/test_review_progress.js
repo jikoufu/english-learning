@@ -1,11 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const {
-  mergeReviewRecords,
-  parseReviewMarkdown,
-  serializeReviewMarkdown
-} = require("../review-progress.js");
+const fs = require("node:fs");
+const path = require("node:path");
+const initSqlJs = require("../vendor/sql.js/sql-wasm.js");
+const { mergeReviewRecords, readReviews, writeReviews, readLibrary, openDatabase } = require("../review-progress.js");
+
+async function sample(name = "reviews.sqlite3") {
+  return openDatabase(await initSqlJs(), fs.readFileSync(path.join(__dirname, "..", name)));
+}
 
 const older = {
   interval: 3,
@@ -25,15 +28,33 @@ const newer = {
   updatedAt: "2026-08-25T09:00:00.000Z"
 };
 
-test("parses the standard Markdown field format", () => {
-  const markdown = `# 回顾记录\r\n\r\n## access\r\n\r\n- 间隔天数：3\r\n- 到期日期：2026-08-28\r\n- 复习次数：2\r\n- 连续次数：2\r\n- 上次复习：2026-08-25\r\n- 更新时间：2026-08-25T08:00:00.000Z\r\n`;
-  assert.deepEqual(parseReviewMarkdown(markdown), { access: older });
+test("the public review snapshot contains historical progress", async () => {
+  const db = await sample();
+  try {
+    const records = readReviews(db);
+    assert.ok(records.back.reviews >= 2);
+    assert.ok(records.device.reviews >= 1);
+  } finally { db.close(); }
 });
 
-test("serialization round-trip preserves every historical word", () => {
-  const records = { access: older, memory: newer };
-  const markdown = serializeReviewMarkdown(records, "2026-08-25T10:00:00.000Z");
-  assert.deepEqual(parseReviewMarkdown(markdown), records);
+test("SQLite backup round trip preserves every record", async () => {
+  const db = await sample();
+  try {
+    const expected = { ...readReviews(db), access: older, memory: newer };
+    writeReviews(db, {access: older, memory: newer});
+    const copy = openDatabase(await initSqlJs(), db.export());
+    try { assert.deepEqual(readReviews(copy), expected); }
+    finally { copy.close(); }
+  } finally { db.close(); }
+});
+
+test("an invalid batch is rolled back", async () => {
+  const db = await sample();
+  try {
+    const before = readReviews(db);
+    assert.throws(() => writeReviews(db, {access: newer, memory: {...older, interval: -1}}));
+    assert.deepEqual(readReviews(db), before);
+  } finally { db.close(); }
 });
 
 test("merge keeps untouched words and selects the newest record per word", () => {
@@ -46,14 +67,17 @@ test("merge keeps untouched words and selects the newest record per word", () =>
   });
 });
 
-test("unknown metadata does not become a review field", () => {
-  const markdown = `# 回顾记录\n\n- 版本：1\n\n## signal\n\n- 未知字段：ignored\n- 复习次数：4\n`;
-  assert.deepEqual(parseReviewMarkdown(markdown).signal, {
-    interval: 0,
-    due: "",
-    reviews: 4,
-    streak: 0,
-    last: "",
-    updatedAt: ""
-  });
+test("the vocabulary keeps ordered fields, nested examples and review notes", async () => {
+  const db = await sample("learning.sqlite3");
+  try {
+    assert.throws(() => readReviews(db));
+    const days = readLibrary(db);
+    const day = days.find(d => d.date === "2026-12-20");
+    const word = day.words.find(w => w.word === "release");
+    assert.equal(word.fields.filter(f => f.translation).length, 2);
+    assert.ok(days.some(d => d.review.length >= 5));
+    const core = days.flatMap(d => d.words).flatMap(w => w.fields)
+      .find(f => f.name === "核心动词" && f.value === "confirm");
+    assert.ok(core.children.some(c => c.value === "Please confirm your booking." && c.translation));
+  } finally { db.close(); }
 });

@@ -3,14 +3,34 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   root.ReviewProgress = api;
 }(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const FIELD_LABELS = {
-    "间隔天数": "interval",
-    "到期日期": "due",
-    "复习次数": "reviews",
-    "连续次数": "streak",
-    "上次复习": "last",
-    "更新时间": "updatedAt"
-  };
+  function rows(db, sql) {
+    return db.exec(sql)[0]?.values || [];
+  }
+
+  function readLibrary(db) {
+    const days = new Map();
+    for (const [date, topic] of rows(db, "SELECT study_date, topic FROM study_days ORDER BY study_date DESC")) {
+      days.set(date, { date, topic, words: [], review: [] });
+    }
+    for (const [date, note] of rows(db, "SELECT study_date, note FROM review_notes ORDER BY study_date, position")) {
+      days.get(date).review.push(note);
+    }
+    const words = new Map();
+    for (const [id, date, position, word] of rows(db,
+      "SELECT id, study_date, position, word FROM entries ORDER BY study_date, position")) {
+      const item = { word, index: String(position), fields: [] };
+      days.get(date).words.push(item);
+      words.set(id, item);
+    }
+    for (const [id, depth, name, value, translation] of rows(db,
+      "SELECT entry_id, depth, name, value, translation FROM fields ORDER BY entry_id, position")) {
+      let fields = words.get(id).fields;
+      for (let i = 0; i < depth; i++) fields = fields[fields.length - 1].children;
+      fields.push({ name, value, translation, children: [] });
+    }
+    if (!words.size) throw new Error("Empty vocabulary");
+    return Array.from(days.values());
+  }
 
   function normalizeWord(value) {
     return String(value || "")
@@ -56,60 +76,57 @@
     return merged;
   }
 
-  function parseReviewMarkdown(markdown) {
+  function readReviews(db) {
     const records = {};
-    let word = "";
-    for (const rawLine of String(markdown || "").replace(/\r\n/g, "\n").split("\n")) {
-      const heading = rawLine.match(/^##\s+(.+?)\s*$/);
-      if (heading) {
-        word = normalizeWord(heading[1]);
-        if (word) records[word] = normalizeReviewRecord(records[word]);
-        continue;
+    const sql = "SELECT word, interval, due, reviews, streak, last, updated_at FROM review_progress";
+    for (const [word, interval, due, reviews, streak, last, updatedAt] of rows(db, sql)) {
+      if (!normalizeWord(word) || ![interval, reviews, streak].every(n => Number.isSafeInteger(n) && n >= 0)
+        || ![due, last, updatedAt].every(d => typeof d === "string" && (!d || Number.isFinite(Date.parse(d))))) {
+        throw new Error("Invalid review record");
       }
-      if (!word) continue;
-      const field = rawLine.match(/^-\s*([^：:]+)[：:]\s*(.*)$/);
-      if (!field) continue;
-      const key = FIELD_LABELS[field[1].trim()];
-      if (!key) continue;
-      records[word][key] = ["interval", "reviews", "streak"].includes(key)
-        ? Number(field[2]) || 0
-        : field[2].trim();
+      records[word] = { interval, due, reviews, streak, last, updatedAt };
     }
     return records;
   }
 
-  function serializeReviewMarkdown(records, exportedAt = new Date().toISOString()) {
-    const normalizedRecords = mergeReviewRecords({}, records);
-    const lines = [
-      "# 回顾记录",
-      "",
-      "- 版本：1",
-      `- 导出时间：${exportedAt}`,
-      ""
-    ];
-    const words = Object.keys(normalizedRecords).sort((a, b) => a.localeCompare(b, "en"));
-    for (const word of words) {
-      const record = normalizedRecords[word];
-      lines.push(
-        `## ${word}`,
-        "",
-        `- 间隔天数：${record.interval}`,
-        `- 到期日期：${record.due}`,
-        `- 复习次数：${record.reviews}`,
-        `- 连续次数：${record.streak}`,
-        `- 上次复习：${record.last}`,
-        `- 更新时间：${record.updatedAt}`,
-        ""
-      );
+  function writeReviews(db, records) {
+    db.run("BEGIN");
+    try {
+      const insert = db.prepare(`INSERT OR REPLACE INTO review_progress
+        (word, interval, due, reviews, streak, last, updated_at) VALUES (?,?,?,?,?,?,?)`);
+      try {
+        for (const [word, r] of Object.entries(records)) {
+          insert.run([word, r.interval, r.due, r.reviews, r.streak, r.last, r.updatedAt]);
+        }
+      } finally {
+        insert.free();
+      }
+      db.run("COMMIT");
+    } catch (error) {
+      db.run("ROLLBACK");
+      throw error;
     }
-    return `${lines.join("\n").trimEnd()}\n`;
+  }
+
+  function openDatabase(SQL, bytes) {
+    const db = new SQL.Database(bytes);
+    try {
+      db.run("PRAGMA trusted_schema=OFF");
+      if (rows(db, "PRAGMA user_version")[0][0] !== 1) throw new Error("Unsupported database version");
+      return db;
+    } catch (error) {
+      db.close();
+      throw error;
+    }
   }
 
   return {
     mergeReviewRecords,
     normalizeReviewRecord,
-    parseReviewMarkdown,
-    reviewRecordTime,
-    serializeReviewMarkdown
+    openDatabase,
+    readLibrary,
+    readReviews,
+    writeReviews,
+    reviewRecordTime
   };
 }));
