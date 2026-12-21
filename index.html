@@ -49,7 +49,7 @@
       vertical-align: middle;
     }
 
-    .mobile-date, [hidden] {
+    .mobile-date {
       display: none;
     }
 
@@ -848,10 +848,14 @@
       .word-card:not(.srs-card) { padding: 14px 14px 0; }
       .word-title { font-size: 25px; }
     }
+    [hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="./dialogue.css?v=1">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3h-6l-6 4v-4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 9h8m-8 4h5"/></symbol>
+    <symbol id="plan" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 5h5"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></symbol>
     <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
     <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
@@ -881,6 +885,8 @@
       </div>
 
       <nav class="study-nav" aria-label="学习模式">
+        <button type="button" data-view="dialogue"><svg class="icon" aria-hidden="true"><use href="#chat"/></svg>对话<small id="dialogueCount"></small></button>
+        <button type="button" data-view="plan"><svg class="icon" aria-hidden="true"><use href="#plan"/></svg>计划</button>
         <button type="button" data-view="words"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>单词</button>
         <button type="button" data-view="review"><svg class="icon" aria-hidden="true"><use href="#review"/></svg>回顾<small id="dueCount" title="今日到期"></small></button>
         <button type="button" data-view="adverbs"><svg class="icon" aria-hidden="true"><use href="#tag"/></svg>副词<small id="adverbCount"></small></button>
@@ -888,12 +894,13 @@
 
       <div class="nav-title">学习日期</div>
       <div class="date-list" id="dateList"></div>
+      <div class="date-list" id="weekList" hidden></div>
       <div class="tools">
         <input type="file" id="reviewFile" accept=".sqlite3,.sqlite,.db" hidden>
-        <button class="reload" id="importReview" type="button" aria-label="导入回顾记录" title="导入 SQLite 回顾记录" disabled>
+        <button class="reload" id="importReview" type="button" aria-label="导入回顾记录" title="导入单词和对话进度" disabled>
           <svg class="icon" aria-hidden="true"><use href="#upload"/></svg><span>导入</span>
         </button>
-        <button disabled class="reload" id="exportReview" type="button" aria-label="导出回顾记录" title="导出回顾记录">
+        <button disabled class="reload" id="exportReview" type="button" aria-label="导出回顾记录" title="导出单词和对话进度">
           <svg class="icon" aria-hidden="true"><use href="#download"/></svg><span>导出</span>
         </button>
         <button class="reload" id="reload" type="button" aria-label="刷新" title="刷新">
@@ -933,13 +940,16 @@
   </div>
 
   <script src="./vendor/sql.js/sql-wasm.js"></script>
-  <script src="./review-progress.js?v=sqlite1"></script>
+  <script src="./review-progress.js?v=course1"></script>
+  <script src="./dialogue.js?v=1"></script>
   <script>
     const state = {
       days: [],
       activeDate: "",
       query: "",
-      activeView: "words",
+      activeView: ["words", "review", "adverbs", "plan"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "dialogue",
+      weeks: [],
+      lesson: null,
       reviewWords: [],
       reviewIndex: 0,
       reviewAnswerShown: false
@@ -1088,7 +1098,7 @@
         const key = button.dataset.sentence
           ? "examples/" + text.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
           : encodeURIComponent(text);
-        audio.src = `./audio/${speaker}/${key}.mp3`;
+        audio.src = button.dataset.clip || `./audio/${speaker}/${key}.mp3`;
         audio.playbackRate = speed;
         audio.play().catch(fallback);
       }
@@ -1217,7 +1227,7 @@
 
     const SRS_KEY = "english-learning-reviews-sqlite-v1";
     const REVIEW_FILE = "reviews.sqlite3";
-    const { mergeReviewRecords, openDatabase, readLibrary, readReviews, writeReviews } = window.ReviewProgress;
+    const { mergeReviewRecords, openDatabase, readLibrary, readCourse, readPractice, readReviews, writeReviews } = window.ReviewProgress;
     let SQL, reviewDb;
     let recordsCache = {};
 
@@ -1227,15 +1237,15 @@
 
     function cachedReviews() {
       const saved = localStorage.getItem(SRS_KEY);
-      if (!saved) return JSON.parse(localStorage.getItem("english-learning-srs-v1") || "{}");
+      if (!saved) return { words: JSON.parse(localStorage.getItem("english-learning-srs-v1") || "{}"), practice: [] };
       const bytes = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
       const db = openDatabase(SQL, bytes);
-      try { return readReviews(db); }
+      try { return { words: readReviews(db), practice: readPractice(db) }; }
       finally { db.close(); }
     }
 
-    function saveSrs(records) {
-      writeReviews(reviewDb, records);
+    function saveSrs(records, practice = []) {
+      writeReviews(reviewDb, records, practice);
       recordsCache = readReviews(reviewDb);
       // Only the small review database is cached here. The library stays on the site.
       let binary = "";
@@ -1256,13 +1266,15 @@
         setStatus("无法读取设备进度，请检查浏览器存储", true);
         return;
       }
-      saveSrs(mergeReviewRecords(local, recordsCache));
+      saveSrs(mergeReviewRecords(local.words, recordsCache), local.practice);
     }
 
     window.addEventListener("storage", event => {
       if (event.key !== SRS_KEY || !reviewDb || !event.newValue) return;
-      const merged = mergeReviewRecords(recordsCache, cachedReviews());
-      writeReviews(reviewDb, merged);
+      const local = cachedReviews();
+      const merged = mergeReviewRecords(recordsCache, local.words);
+      writeReviews(reviewDb, merged, local.practice);
+      updatePracticeProgress();
       recordsCache = merged;
     });
 
@@ -1271,15 +1283,16 @@
       try {
         if (file.size > 4 * 1024 * 1024) throw new Error("Invalid backup size");
         const db = openDatabase(SQL, new Uint8Array(await file.arrayBuffer()));
-        let imported;
+        let imported, practice;
         try {
           db.run("PRAGMA query_only=ON");
           imported = readReviews(db);
+          practice = readPractice(db);
         } finally {
           db.close();
         }
         stopAudio();
-        const saved = saveSrs(mergeReviewRecords(readSrs(), imported));
+        const saved = saveSrs(mergeReviewRecords(readSrs(), imported), practice);
         state.reviewWords = [];
         render();
         if (saved) setStatus("回顾记录已合并", true);
@@ -1416,6 +1429,7 @@
       stopAudio();
       state.query = el.search.value = "";
       state.activeView = view;
+      history.replaceState(null, "", "#" + view);
       state.activeDate = date;
       render();
       window.scrollTo(0, 0);
@@ -1441,6 +1455,10 @@
       el.older.parentElement.hidden = el.datePicker.parentElement.hidden;
       el.older.disabled = dayIndex === state.days.length - 1;
       el.newer.disabled = dayIndex === 0;
+      const course = courseView();
+      el.dateList.hidden = course;
+      document.querySelector("#weekList").hidden = !course;
+      document.querySelector(".nav-title").textContent = course ? "口语课程" : "学习日期";
       if (mobile.matches) return;
 
       document.querySelector("#dueCount").textContent = getSrsStats().due;
@@ -1481,7 +1499,7 @@
     });
 
     function updateExpansion() {
-      el.expandAll.hidden = !!el.content.querySelector(".srs-card") || !el.content.querySelector("details");
+      el.expandAll.hidden = courseView() || !!el.content.querySelector(".srs-card") || !el.content.querySelector("details");
       el.expandAll.textContent = el.content.querySelector("details:not([open])") ? "全部展开" : "全部收起";
     }
 
@@ -1571,6 +1589,12 @@
 
     function renderContent() {
       el.speakAll.disabled = false;
+      el.voice.hidden = el.speakAll.hidden = courseView();
+      el.speed.hidden = courseView() && state.activeView === "plan";
+      if (courseView()) {
+        if (state.lesson) renderCourse();
+        return;
+      }
       if (state.query.trim()) {
         const results = getGlobalSearchResults();
         el.speakAll.disabled = !results.length;
@@ -1649,10 +1673,11 @@
       renderDates();
       renderContent();
       updateExpansion();
+      updatePracticeProgress();
     }
 
     async function fetchDatabase(name) {
-      const response = await fetch(`./${name}`, { cache: "no-store" });
+      const response = await fetch(`./${name}?v=course1`, { cache: "no-store" });
       if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
       return new Uint8Array(await response.arrayBuffer());
     }
@@ -1669,17 +1694,25 @@
         ]);
         SQL = engine;
         const db = openDatabase(SQL, libraryBytes);
-        let days;
-        try { days = readLibrary(db); }
+        let days, weeks;
+        try {
+          days = readLibrary(db);
+          weeks = readCourse(db);
+        }
         finally { db.close(); }
         const nextDb = openDatabase(SQL, reviewBytes);
         const records = mergeReviewRecords(recordsCache, readReviews(nextDb));
+        if (reviewDb) writeReviews(nextDb, {}, readPractice(reviewDb));
         reviewDb?.close();
         reviewDb = nextDb;
         recordsCache = records;
         setStatus();
         mergeDeviceProgress();
         state.days = days;
+        state.weeks = weeks;
+        const lessons = weeks.flatMap(week => week.days);
+        const targetDate = state.lesson?.date || todayIso();
+        state.lesson = lessons.find(day => day.date >= targetDate) || lessons[lessons.length - 1];
         el.importReview.disabled = el.exportReview.disabled = false;
         state.reviewWords = [];
         if (!state.days.some(day => day.date === state.activeDate)) state.activeDate = state.days[0]?.date || "";
@@ -1748,6 +1781,10 @@
       speakWords(dayMatches(originalDay).words);
     });
 
+    window.addEventListener("hashchange", () => {
+      const view = location.hash.slice(1);
+      if (Array.from(document.querySelectorAll("[data-view]")).some(b => b.dataset.view === view)) selectView(view);
+    });
     loadLibrary();
   </script>
 </body>

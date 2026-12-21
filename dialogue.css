@@ -1,0 +1,134 @@
+.course-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 30%);
+  gap: 22px;
+  align-items: start;
+  line-height: 1.6;
+  font-size: 15px;
+}
+.course-layout > div { min-width: 0; }
+.course-layout button, .week-control select {
+  color: var(--blue);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+}
+.course-layout button:hover { border-color: var(--blue); }
+.course-layout button[aria-pressed="true"], .course-layout #nextLesson {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.course-layout h3 { margin: 0; font-size: 18px; }
+.course-layout p { color: var(--muted); margin: 5px 0 0; }
+.course-card {
+  padding: 22px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 4px 16px #2c507906;
+}
+.course-card + .course-card { margin-top: 16px; }
+.course-layout .icon { width: 17px; height: 17px; }
+.week-control { display: flex; align-items: center; justify-content: space-between; }
+.week-control select { display: none; padding: 0 8px; max-width: 72%; }
+.week-control button { font-size: 14px; padding: 0 12px; }
+.lesson-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin-bottom: 16px; }
+.lesson-days button { position: relative; color: var(--text); padding: 7px 0; }
+.lesson-days small { display: block; font-weight: 400; font-size: 13px; opacity: .86; }
+.lesson-days .completed::after {
+  content: ""; position: absolute; top: 5px; right: 5px;
+  width: 6px; height: 6px; border-radius: 50%; background: #0d9772;
+}
+.lesson-days .completed[aria-pressed="true"]::after { background: #a7f3d0; }
+.scene-heading, .turn-controls, .self-score > div, .goal > div {
+  display: flex; align-items: center; gap: 12px;
+}
+.scene-heading > span {
+  background: #e7efff; color: var(--blue); display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 13px; flex-shrink: 0;
+}
+.scene-heading .icon { width: 23px; height: 23px; }
+.scene-heading h3 { font-size: 22px; }
+.scene-heading small, .goal span { margin-left: auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.conversation > p { margin: 12px 0 18px; }
+.turn { border-top: 1px solid var(--line); padding: 13px 0; }
+.turn-controls > b { color: #627793; width: 32px; font-variant-numeric: tabular-nums; }
+.course-layout .listen {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 7px; padding: 0 16px; border: 0; background: #edf3ff;
+}
+.listen[aria-pressed="true"] .icon { display: none; }
+.listen[aria-pressed="true"]::before { content: ""; width: 12px; height: 12px; background: currentColor; border-radius: 2px; }
+.turn-controls .reveal { border: 0; margin-left: auto; color: var(--muted); font-weight: 400; }
+.reveal[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.transcript { padding: 0 0 2px 44px; }
+.transcript > div { margin: 12px 0 0; background: #f4f7fc; border-radius: 12px; padding: 14px 16px; }
+.transcript > div + div { background: #edf8f5; }
+.transcript small { font-size: 14px; color: var(--blue); font-weight: 600; }
+.transcript > div + div small, .course-layout .sample:not([aria-pressed="true"]) { color: #096a56; }
+.transcript [lang="en"] { font-size: 19px; font-weight: 600; color: var(--text); line-height: 1.45; }
+.course-layout .sample { margin-top: 10px; background: white; }
+.challenge { padding: 14px 16px; background: #f2f6ff; border-radius: 12px; margin-top: 6px; }
+.challenge b { color: #1d4fb6; }
+.self-score > div { gap: 8px; margin-top: 12px; }
+.self-score button { flex: 1; padding: 0 4px; }
+#nextLesson { flex: 1.45; margin-left: 12px; }
+#nextLesson .icon { transform: rotate(180deg); }
+.course-layout .goal { color: white; background: #214fae; border: none; }
+.goal p, .goal span { color: #f0f6ff; }
+.goal span { background: #ffffff20; padding: 2px 10px; border-radius: 8px; }
+.routine ol { margin: 0; padding: 0; list-style: none; }
+.routine li { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--line); }
+.routine li span { float: right; color: var(--blue); font-size: 14px; }
+.routine li p { font-size: 14px; }
+.course-layout blockquote { margin: 12px 0; border-left: 3px solid #9abafa; padding-left: 12px; }
+.roadmap > p { margin-bottom: 15px; }
+.roadmap button {
+  display: grid; width: 100%; align-items: center; gap: 6px 12px;
+  grid-template-columns: auto 1fr auto auto;
+  padding: 14px; text-align: left; margin-top: 10px;
+}
+.roadmap strong { font-size: 17px; color: var(--text); }
+.roadmap small, .roadmap p { color: var(--muted); font-weight: 400; }
+.roadmap p { grid-column: 1 / -1; margin: 0; }
+#weekList small { font-size: 14px; }
+#voice[hidden] + #speed { background: white; border: 1px solid var(--line); color: var(--blue); border-radius: 10px; }
+@media (min-width: 861px) {
+  .week-control:has(button:not([hidden])) { justify-content: flex-end; margin-bottom: 10px; }
+}
+@media (max-width: 1130px) {
+  .course-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 860px) {
+  .week-control { margin-bottom: 10px; gap: 6px; }
+  .week-control select { display: block; font-size: 15px; }
+  .week-control button { padding: 0 8px; }
+  .course-card { padding: 16px; }
+  .lesson-days { gap: 4px; margin-bottom: 12px; }
+  .lesson-days button { padding: 6px 0; font-size: 14px; }
+  .lesson-days small { font-size: 12px; }
+  .lesson-days .completed::after { top: 3px; right: 3px; width: 5px; height: 5px; }
+  .scene-heading h3 { font-size: 19px; }
+  .scene-heading { gap: 8px; }
+  .turn-controls { gap: 5px; }
+  .turn-controls > b { width: 26px; }
+  .turn-controls .listen { padding: 0 10px; }
+  .turn-controls .reveal { padding: 0 2px; }
+  .turn { padding: 10px 0; }
+  .transcript { padding-left: 0; }
+  .self-score > div { gap: 5px; flex-wrap: wrap; }
+  #nextLesson { flex: 1 0 100%; margin-left: 0; margin-top: 6px; }
+  .roadmap button { grid-template-columns: auto 1fr auto; padding: 10px; gap: 5px 8px; }
+  .roadmap small { grid-column: 1/-1; grid-row: 2; }
+  .roadmap strong { font-size: 16px; }
+}
+@media (max-width: 359px) {
+  .course-card { padding: 12px; }
+  .course-layout { font-size: 14px; }
+  .lesson-days small { font-size: 11px; }
+  .scene-heading small { display: none; }
+}

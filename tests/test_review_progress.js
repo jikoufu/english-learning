@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const initSqlJs = require("../vendor/sql.js/sql-wasm.js");
-const { mergeReviewRecords, readReviews, writeReviews, readLibrary, openDatabase } = require("../review-progress.js");
+const { mergeReviewRecords, readReviews, writeReviews, readLibrary, readCourse, readPractice, openDatabase } = require("../review-progress.js");
 
 async function sample(name = "reviews.sqlite3") {
   return openDatabase(await initSqlJs(), fs.readFileSync(path.join(__dirname, "..", name)));
@@ -79,5 +79,60 @@ test("the vocabulary keeps ordered fields, nested examples and review notes", as
     const core = days.flatMap(d => d.words).flatMap(w => w.fields)
       .find(f => f.name === "核心动词" && f.value === "confirm");
     assert.ok(core.children.some(c => c.value === "Please confirm your booking." && c.translation));
+  } finally { db.close(); }
+});
+
+test("each day has three bilingual turns with both audio tracks", async () => {
+  const db = await sample("learning.sqlite3");
+  try {
+    const weeks = readCourse(db);
+    assert.equal(weeks.length, 8);
+    let date = Date.UTC(2026, 11, 21);
+    for (const week of weeks) {
+      assert.equal(week.days.length, 7);
+      for (const day of week.days) {
+        assert.equal(day.date, new Date(date).toISOString().slice(0, 10));
+        date += 86400000;
+        assert.ok(day.title && day.scene && day.task);
+        assert.deepEqual(day.turns.map(t => t.position), [1, 2, 3]);
+        for (const turn of day.turns) {
+          assert.ok(turn.prompt && turn.promptZh && turn.reply && turn.replyZh);
+          for (const role of ["prompt", "reply"]) {
+            const file = path.join(__dirname, "..", "audio", "dialogue", day.date, `${turn.position}-${role}.mp3`);
+            assert.ok(fs.statSync(file).size > 0);
+          }
+        }
+      }
+    }
+  } finally { db.close(); }
+});
+
+test("daily self-assessments merge by timestamp and preserve zero scores and word reviews", async () => {
+  const db = await sample();
+  try {
+    const before = readReviews(db);
+    const date = "2026-12-21";
+    const results = [[date, 0, newer.updatedAt], ["2026-12-22", 3, newer.updatedAt]];
+    writeReviews(db, {}, [[date, 1, older.updatedAt]]);
+    writeReviews(db, {}, results);
+    writeReviews(db, {}, [[date, 2, older.updatedAt]]);
+    const copy = openDatabase(await initSqlJs(), db.export());
+    try {
+      assert.deepEqual(readPractice(copy), results);
+      assert.deepEqual(readReviews(copy), before);
+    } finally { copy.close(); }
+    assert.throws(() => writeReviews(db, {access: newer}, [["2026-12-23", 4, newer.updatedAt]]));
+    assert.deepEqual(readReviews(db), before);
+    assert.deepEqual(readPractice(db), results);
+  } finally { db.close(); }
+});
+
+test("a word-only backup still imports without touching practice results", async () => {
+  const db = await sample();
+  try {
+    const before = readReviews(db);
+    db.run("DROP TABLE practice_results");
+    assert.deepEqual(readPractice(db), []);
+    assert.deepEqual(readReviews(db), before);
   } finally { db.close(); }
 });

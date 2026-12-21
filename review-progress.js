@@ -32,6 +32,36 @@
     return Array.from(days.values());
   }
 
+  function readCourse(db) {
+    const weeks = rows(db, "SELECT week,title,goal FROM course_weeks ORDER BY week")
+      .map(([number,title,goal]) => ({ number, title, goal, days: [] }));
+    const lessons = new Map();
+    for (const [date,week,title,scene,task] of rows(db,
+      "SELECT lesson_date,week,title,scene,task FROM lessons ORDER BY lesson_date")) {
+      const lesson = { date, week, title, scene, task, turns: [] };
+      lessons.set(date, lesson);
+      weeks[week - 1].days.push(lesson);
+    }
+    for (const [date,position,prompt,promptZh,reply,replyZh] of rows(db,
+      "SELECT lesson_date,position,prompt,prompt_zh,reply,reply_zh FROM dialogue_turns ORDER BY lesson_date,position")) {
+      lessons.get(date).turns.push({ position, prompt, promptZh, reply, replyZh });
+    }
+    return weeks;
+  }
+
+  function readPractice(db) {
+    // Older v1 backups only contain vocabulary reviews.
+    if (!rows(db, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='practice_results'").length) return [];
+    const results = rows(db, "SELECT lesson_date,independent,updated_at FROM practice_results");
+    for (const [date,score,time] of results) {
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))
+        || !Number.isInteger(score) || score < 0 || score > 3 || typeof time !== "string" || !Number.isFinite(Date.parse(time))) {
+        throw new Error("Invalid practice result");
+      }
+    }
+    return results;
+  }
+
   function normalizeWord(value) {
     return String(value || "")
       .replace(/^\d+\.\s*/, "")
@@ -89,7 +119,7 @@
     return records;
   }
 
-  function writeReviews(db, records) {
+  function writeReviews(db, records, practice = []) {
     db.run("BEGIN");
     try {
       const insert = db.prepare(`INSERT OR REPLACE INTO review_progress
@@ -100,6 +130,11 @@
         }
       } finally {
         insert.free();
+      }
+      for (const result of practice) {
+        db.run(`INSERT INTO practice_results(lesson_date,independent,updated_at) VALUES(?,?,?)
+          ON CONFLICT(lesson_date) DO UPDATE SET independent=excluded.independent, updated_at=excluded.updated_at
+          WHERE julianday(excluded.updated_at) > julianday(practice_results.updated_at)`, result);
       }
       db.run("COMMIT");
     } catch (error) {
@@ -125,6 +160,8 @@
     normalizeReviewRecord,
     openDatabase,
     readLibrary,
+    readCourse,
+    readPractice,
     readReviews,
     writeReviews,
     reviewRecordTime

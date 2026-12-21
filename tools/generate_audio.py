@@ -105,7 +105,10 @@ def generate(models, missing):
     bella = kokoro.voices["af_bella"]
     voices = {"female": bella, "male": .7 * kokoro.voices["am_michael"] + .3 * bella}
     for path, text, folder in missing:
-        if path.parent.name == "examples":
+        if path.parent.parent.name == "dialogue":
+            samples, rate = kokoro.create(text, voice=voices[folder],
+                                          speed=.98 if folder == "female" else .94, lang="en-us")
+        elif path.parent.name == "examples":
             samples, rate = kokoro.create(spoken_sentence(text), voice=voices[folder],
                                           speed=0.94, lang="en-us")
         else:
@@ -118,7 +121,13 @@ def generate(models, missing):
 def pending(root=ROOT):
     with closing(connect(root / "learning.sqlite3")) as db:
         items = clips(db)
+        turns = db.execute("SELECT lesson_date,position,prompt,reply FROM dialogue_turns").fetchall()
     jobs = []
+    for day, position, prompt, reply in turns:
+        for part, text, voice in (("prompt", prompt, "female"), ("reply", reply, "male")):
+            path = root / "audio" / "dialogue" / day / f"{position}-{part}.mp3"
+            if not path.exists():
+                jobs.append((path, text, voice))
     for key, text in items.items():
         for folder in ("female", "male"):
             path = root / "audio" / folder / f"{key}.mp3"
